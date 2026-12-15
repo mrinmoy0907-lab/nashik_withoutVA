@@ -140,36 +140,6 @@ async def ws(websocket: WebSocket):
         engine.clients.discard(websocket)
 
 
-@router.post("/api/ingest/va")
-async def ingest_va(request: Request):
-    """VA partner webhook (agreed schema IF-08): camera_id, time, event_type, count, density, bbox, confidence, snapshot_url."""
-    key = request.headers.get("x-api-key")
-    if key != INGEST_KEY:
-        tok = request.headers.get("authorization", "")[7:]
-        u = auth.verify(tok) if tok else None
-        if not u or u["role"] not in ("R8", "R2"):
-            raise HTTPException(401, "Invalid ingest key")
-    body = await request.json()
-    msgs = body if isinstance(body, list) else [body]
-    w = W()
-    res = []
-    for m in msgs:
-        try:
-            pipeline.validate(m)
-            if m["event_type"] == "crowd":
-                pipeline.ingest_crowd(w, m)
-                simulator.feed_msg(w, "VA-CROWD", f"external {m['camera_id']}")
-                res.append({"camera_id": m["camera_id"], "ok": True})
-            else:
-                a = rules.on_event(w, m)
-                simulator.feed_msg(w, "VA-EVENTS", f"external {m['event_type']}")
-                res.append({"camera_id": m.get("camera_id"), "ok": True, "alert": a["id"] if a else None})
-        except Exception as e:
-            simulator.feed_error(w, "VA-EVENTS" if m.get("event_type") != "crowd" else "VA-CROWD", str(e))
-            res.append({"ok": False, "error": str(e)})
-    return {"accepted": sum(1 for r in res if r["ok"]), "results": res}
-
-
 @router.get("/api/cameras/{cid}/snapshot.svg")
 async def snapshot(cid: str, t: int = None, event: str = None, case: str = None, hl: str = "1"):
     w = W()

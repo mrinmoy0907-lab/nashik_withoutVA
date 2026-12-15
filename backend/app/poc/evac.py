@@ -1,6 +1,6 @@
 """M1 – 60-minute evacuation on top of the flood forecast.
 
-For each ghat: people now (chain / CCTV), the deadline (earliest plausible flooding of its highest occupied level
+For each ghat: people now (corridor model), the deadline (earliest plausible flooding of its highest occupied level
 minus the safety margin), exit capacity (clear width × 1.3 p/m/s × Weidmann factor) and the latest start. When the
 latest start has passed, measures are added in order – emergency openings in the barricades, then the Sadhugram road
 switched from entry to exit (contraflow) – until every ghat clears in time. Upstream pauses (holding releases, IP

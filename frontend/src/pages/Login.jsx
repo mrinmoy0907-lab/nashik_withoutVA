@@ -1,77 +1,135 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, auth } from '../api'
+import hero from '../assets/login-hero.webp'
+import './login.css'
 
+// Front page. The artwork carries the title, logos and feature tiles; the form and the
+// animations sit on top of it at fixed positions (in % of the 1672 × 941 artwork).
 const ROLE_DESC = {
   R1: 'Risk dashboard, overview, replay', R2: 'Live Monitor, alerts, AI assistant', R3: 'Zone views, calendar, approvals',
-  R4: 'Department alerts & tasks', R5: 'Field view on phone', R6: 'Missing persons', R7: 'Planning workbench, zones', R8: 'Rules, feeds, users',
+  R4: 'Department alerts & tasks', R6: 'Missing persons', R7: 'Planning workbench, zones', R8: 'Rules, feeds, users',
 }
+// feature tiles in the artwork: [left %, width %, name]
+const TILES = [[2.6, 13.5, 'GIS & base maps'], [16.2, 13.5, '3D digital twin'], [29.8, 13.6, 'Mela operations'], [43.4, 13.6, 'Crowd analytics'],
+  [57, 13.3, 'Asset management'], [70.3, 13.3, 'Incidents & alerts'], [83.7, 13.7, 'Analytics & reports']]
+const PINS = [[46.4, 16.8], [42.7, 38.8], [43.7, 59.3]]
+
+const User = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+const Lock = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>
+const Eye = ({ off }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{off && <path d="M4 4l16 16" />}</svg>
+const Arrow = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 
 export default function Login() {
   const [meta, setMeta] = useState(null)
   const [username, setU] = useState('operator')
   const [password, setP] = useState('kumbh123')
+  const [show, setShow] = useState(false)
   const [otp, setOtp] = useState(null)
   const [code, setCode] = useState('')
-  const [err, setErr] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
   const nav = useNavigate()
-  useEffect(() => { api.get('/api/meta').then(setMeta).catch((e) => setErr('The server is not reachable. Start it with run.bat and reload this page.')) }, [])
+  useEffect(() => { api.get('/api/meta').then(setMeta).catch(() => setMsg(['err', 'The server is not reachable. Start it and reload this page.'])) }, [])
+  const users = (meta?.users || []).filter((u) => u.role !== 'R5')
+  const done = (r) => { auth.set(r.token, r.user); nav('/'); location.reload() }
 
   const login = async (e) => {
     e && e.preventDefault()
-    setErr(null)
+    setMsg(null); setBusy(true)
     try {
       const r = await api.post('/api/auth/login', { username, password })
       if (r.otp_required) { setOtp(r); setCode(''); return }
-      auth.set(r.token, r.user); nav('/'); location.reload()
-    } catch (e) { setErr(e.message) }
+      done(r)
+    } catch (e) { setMsg(['err', e.message]) } finally { setBusy(false) }
   }
   const verify = async (e) => {
-    e.preventDefault()
-    try { const r = await api.post('/api/auth/otp', { username, otp: code }); auth.set(r.token, r.user); nav('/'); location.reload() } catch (e) { setErr(e.message) }
+    e.preventDefault(); setMsg(null)
+    try { done(await api.post('/api/auth/otp', { username, otp: code })) } catch (e) { setMsg(['err', e.message]) }
   }
-  const users = (meta?.users || []).filter((u) => u.role !== 'R5')
+  const forgot = () => setMsg(['info', 'Ask the portal administrator to reset your password.'])
+
+  // diyas drifting up over the river (fixed seeds so the layout is stable)
+  const diyas = useMemo(() => Array.from({ length: 18 }, (_, i) => ({ l: 14 + ((i * 37) % 40), t: 64 + ((i * 53) % 18), d: 6 + (i % 5) * 1.6, w: (i * 0.73) % 7 })), [])
+
+  const userIn = (
+    <label className="lp-in" style={{ top: '40.7%' }}><User />
+      <input value={username} onChange={(e) => setU(e.target.value)} placeholder="Username" autoComplete="username" aria-label="Username" /></label>
+  )
+  const passIn = (
+    <label className="lp-in" style={{ top: '48%', animationDelay: '.15s' }}><Lock />
+      <input type={show ? 'text' : 'password'} value={password} onChange={(e) => setP(e.target.value)} placeholder="Password" autoComplete="current-password" aria-label="Password" />
+      <button type="button" className="lp-eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}><Eye off={!show} /></button></label>
+  )
+  const roleSel = users.length > 0 && (
+    <select value={users.some((u) => u.id === username) ? username : ''} onChange={(e) => { setU(e.target.value); setP('kumbh123') }} aria-label="Demo role">
+      <option value="" disabled>Choose a demo role…</option>
+      {users.map((u) => <option key={u.id} value={u.id}>{u.role} · {u.name} – {ROLE_DESC[u.role] || ''}</option>)}
+    </select>
+  )
+
   return (
-    <div className="login-bg">
-      <div className="login">
-        <div className="hero">
-          <div className="brand" style={{ fontSize: 18 }}><div className="logo" />Kumbh Digital Twin</div>
-          <p className="muted" style={{ marginTop: 14 }}>Nashik–Trimbakeshwar Simhastha Kumbh 2027 · EoI Proof of Concept</p>
-          <p style={{ lineHeight: 1.6 }}>Cameras and feeds → placed on the map → density, risk and forecasts → rules raise alerts → each alert becomes a task for a named team → the system confirms the area is back to normal → everything is logged for replay.</p>
-          <ul className="muted" style={{ lineHeight: 1.8, paddingLeft: 18 }}>
-            <li>AOI-1 Ramkund / Godavari ghats · AOI-2 Trimbakeshwar–Kushavarta</li>
-            <li>Open-source stack: FastAPI, MapLibre GL, LightGBM, NetworkX, Shapely, Ollama (optional LLM)</li>
-            <li>All live feeds simulated in the agreed formats (marked <span className="badge b-SIM">SIM</span>)</li>
-          </ul>
-          <a href="/field" className="badge b-Resolved">Field team? Open the phone field view</a>
-        </div>
-        <div className="form-side">
-          <h1>Sign in</h1>
-          {!otp ? (
-            <form className="col" onSubmit={login}>
-              <div className="muted" style={{ fontSize: 12 }}>Demo users (password <code>kumbh123</code>) – pick a role:</div>
-              <div className="userpick">
-                {users.map((u) => (
-                  <button type="button" key={u.id} className={username === u.id ? 'on' : ''} onClick={() => setU(u.id)}>
-                    <b>{u.role} · {u.name}</b><small className="muted">{ROLE_DESC[u.role]}{u.two_factor ? ' · 2FA' : ''}</small>
-                  </button>
-                ))}
-              </div>
-              <label className="field">Username<input value={username} onChange={(e) => setU(e.target.value)} autoComplete="username" /></label>
-              <label className="field">Password<input type="password" value={password} onChange={(e) => setP(e.target.value)} autoComplete="current-password" /></label>
-              <button className="primary" style={{ justifyContent: 'center', padding: 10 }}>Sign in</button>
-            </form>
-          ) : (
-            <form className="col" onSubmit={verify}>
-              <div>Two-factor login for <b>{otp.user.name}</b>. Enter the OTP sent by SMS.</div>
-              <div className="card" style={{ fontSize: 12.5 }}>PoC: SMS is simulated – your OTP is <b className="mono" style={{ fontSize: 16 }}>{otp.sim_otp}</b></div>
-              <label className="field">OTP<input value={code} onChange={(e) => setCode(e.target.value)} autoFocus inputMode="numeric" /></label>
-              <button className="primary" style={{ justifyContent: 'center', padding: 10 }}>Verify</button>
-              <button type="button" className="ghost" onClick={() => setOtp(null)}>Back</button>
-            </form>
-          )}
-          {err && <div className="err">{err}</div>}
-        </div>
+    <div className="lp-bg">
+      <div className="lp-stage">
+        <img className="lp-art" src={hero} alt="Nashik Kumbh 2027 – Web GIS and Digital Twin Portal" draggable="false" />
+        <div className="lp-sheen" />
+        <div className="lp-abs lp-title" />
+        <svg className="lp-route" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M731 548 C 700 480, 690 430, 714 378 S 760 250, 776 172" />
+        </svg>
+        {PINS.map(([x, y], i) => <span key={i} className="lp-abs lp-pin" style={{ left: `${x}%`, top: `${y}%` }} />)}
+        <div className="lp-abs lp-scan" />
+        {diyas.map((p, i) => <span key={i} className="lp-abs lp-diya" style={{ left: `${p.l}%`, top: `${p.t}%`, animationDuration: `${p.d}s`, animationDelay: `${p.w}s` }} />)}
+        <div className="lp-abs lp-card" />
+        {TILES.map(([l, w, t], i) => <div key={t} className="lp-abs lp-tile" style={{ left: `${l}%`, width: `${w}%`, animationDelay: `${i}s` }} title={`${t} – available after sign-in`} />)}
+        <svg className="lp-abs lp-waves" viewBox="0 0 1672 90" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 50 C 200 20, 400 80, 600 50 S 1000 20, 1200 50 S 1600 80, 1800 50" />
+          <path d="M0 65 C 220 40, 420 90, 640 62 S 1040 35, 1260 62 S 1640 90, 1800 62" />
+          <path d="M0 78 C 240 60, 460 95, 680 76 S 1080 55, 1300 76 S 1660 95, 1800 76" />
+        </svg>
+
+        {!otp ? (
+          <form className="lp-form" onSubmit={login}>
+            {userIn}{passIn}
+            <button className="lp-btn" disabled={busy}>{busy ? 'Signing in…' : 'Login'} <Arrow /></button>
+            <button type="button" className="lp-forgot" onClick={forgot} aria-label="Forgot password" />
+            {msg && <div className={`lp-msg ${msg[0]}`} role="status">{msg[1]}</div>}
+            {roleSel && <div className="lp-role"><span>Demo</span>{roleSel}</div>}
+          </form>
+        ) : (
+          <form className="lp-otp" onSubmit={verify}>
+            <b style={{ fontSize: '1.3cqw' }}>Two-step sign-in</b>
+            <div>Enter the one-time code sent by SMS to <b>{otp.user.name}</b>.</div>
+            {otp.sim_otp && <div style={{ color: '#b9cbe2' }}>Demo code: <b className="code">{otp.sim_otp}</b></div>}
+            <label className="lp-in"><Lock /><input value={code} onChange={(e) => setCode(e.target.value)} autoFocus inputMode="numeric" placeholder="One-time code" aria-label="One-time code" /></label>
+            <button className="lp-btn">Verify <Arrow /></button>
+            <button type="button" className="ghost" onClick={() => setOtp(null)}>Back</button>
+            {msg && <div className={`lp-msg ${msg[0]}`} style={{ position: 'static', width: 'auto' }}>{msg[1]}</div>}
+          </form>
+        )}
+        <a href="/field" className="lp-field">Field team? Open the phone view</a>
+      </div>
+
+      <div className="lp-mobile">
+        {!otp ? (
+          <form className="lp-mform" onSubmit={login}>
+            <h2>Sign in</h2>
+            <div style={{ color: '#b9cbe2', fontSize: 14 }}>Access the integrated Mela management platform</div>
+            {userIn}{passIn}
+            <button className="lp-btn" disabled={busy}>{busy ? 'Signing in…' : 'Login'} <Arrow /></button>
+            {msg && <div className={`lp-msg ${msg[0]}`}>{msg[1]}</div>}
+            {roleSel}
+            <a href="/field" style={{ color: '#b9cbe2', fontSize: 14 }}>Field team? Open the phone view</a>
+          </form>
+        ) : (
+          <form className="lp-mform" onSubmit={verify}>
+            <h2>Two-step sign-in</h2>
+            {otp.sim_otp && <div>Demo code: <b>{otp.sim_otp}</b></div>}
+            <label className="lp-in"><Lock /><input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="One-time code" /></label>
+            <button className="lp-btn">Verify <Arrow /></button>
+            {msg && <div className={`lp-msg ${msg[0]}`}>{msg[1]}</div>}
+          </form>
+        )}
       </div>
     </div>
   )

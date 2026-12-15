@@ -42,8 +42,6 @@ class Engine:
                      owner="zone", playbook="PB-CROWD", active=True, version=1, notify=["Control room"], updated_by="upgrade", history=[])
             self.world.d["rules"]["FL-01"] = r
             self.world.save("rules", r)
-        from ..services import agents
-        agents.stop(self.world)
         simulator.init_feeds(self.world)
         from ..poc import m0
         try:
@@ -57,8 +55,6 @@ class Engine:
         for _ in range(int(self.world.settings.get("warmup_ticks", 70))):
             self.tick(broadcast=False)
         self.forecaster.run_all(self.world)
-        from ..services import videova
-        videova.start(self.world)       # real video feeds in the video_feeds folder (if any)
 
     def reload(self):
         clients = self.clients
@@ -74,14 +70,9 @@ class Engine:
         m0.tick(w)
         poc_scn.tick(w)
         simulator.tick(w)
-        from ..services import videova
-        videova.drain(w)
         from ..services import inbox
-        inbox.drain_va(w)
         inbox.apply_pending(w)
-        from ..services import agents
-        agents.step(w)
-        pipeline.aggregate(w)
+        pipeline.aggregate(w)          # crowd per zone from the twin's models (this edition has no video analytics)
         pipeline.apply_feed_staleness(w)
         scheduler.tick(w)
         rules.evaluate(w)
@@ -152,11 +143,8 @@ class Engine:
             holding[hid] = {"occ": int(occ), "cap": int(cap), "pct": round(occ / cap * 100, 1), "open": hid in w.scn["holding_open"]}
         parking = {pid: {"occ": int(o), "cap": w.d["parking"][pid]["capacity"], "pct": round(o / w.d["parking"][pid]["capacity"] * 100, 1)}
                    for pid, o in w.parking_occ.items()}
-        # VA → density: each camera's people count ÷ the ground area it sees = its density (the heat map and the
-        # zone densities are built from these numbers)
-        stale_after = w.settings.get("stale_factor", 2) * 30
-        cams = {}
-        for cid, st in w.cam_state.items():
+        cams = {}                      # no video analytics in this edition: cameras carry no counts
+        for cid, st in ():
             cam = w.d["cameras"][cid]
             if cam.get("planned"):
                 continue

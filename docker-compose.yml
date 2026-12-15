@@ -17,7 +17,7 @@ services:
       KDT_INBOX: /kumbh_data
     volumes:
       - twin-data:/data
-      - ${KDT_INBOX_HOST:-./kumbh_data}:/kumbh_data      # data folders: map layers, camera lists, videos, VA counts
+      - ${KDT_INBOX_HOST:-./kumbh_data}:/kumbh_data      # data folders: map layers, camera lists, tables
     restart: unless-stopped
 
   ollama:

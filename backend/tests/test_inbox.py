@@ -56,45 +56,20 @@ def test_camera_list_and_tables(ib):
     assert rows["total"] == 2 and rows["rows"][0]["_ll"] == [73.7915, 20.008]
 
 
-def test_videos_matched_to_cameras(ib):
-    vids = {v["file"]: v for v in ib.videos()}
-    a = vids["clip1.mp4"]
-    assert a["camera_name"] == "Ramkund East" and a["located"] and a["probe"]["ok"]
-    b = vids["Towards Panchavati Karanja_20240724-105947_20240724-110947.mp4"]
-    assert b["camera_name"] == "Towards Panchavati Karanja" and b["start"].startswith("2024-07-24T10:59")
-    assert ib.thumb(a["id"])[:2] == b"\xff\xd8"
-    assert next(ib.mjpeg(a["id"])).startswith(b"--frame")
-
-
 def test_used_for(ib):
     u = ib.used_for()
-    assert "D-06" in u and "D-18" in u and "D-11" in u and "D-13" in u and "D-14" in u
-
-
-def test_va_counts_drive_density(ib, engine):
-    w = engine.world
-    ib.drain_va(w)
-    cid = next(c for c in w.d["cameras"] if c.startswith("CAM-DC-"))
-    st = w.cam_state[cid]
-    c0 = st["count"]
-    assert c0 in (120, 130, 140, 150, 160) and abs(st["density"] - c0 / w.d["cameras"][cid]["monitored_area_m2"]) < 1e-6
-    assert abs(w.d["cameras"][cid]["monitored_area_m2"] - 400) < 5          # area_m2 from the file
-    ib.drain_va(w)
-    assert w.cam_state[cid]["count"] == (c0 + 10 if c0 < 160 else 120)
+    assert "D-06" in u and "D-18" in u and "D-11" in u and "D-13" not in u and "D-14" not in u      # no CCTV clips / VA counts
 
 
 def test_api(ib, client, H):
     h = H("operator")
     ib.scan()
     s = client.get("/api/inbox", headers=h).json()
-    assert s["totals"]["layers"] >= 5 and s["totals"]["videos"] == 2 and s["totals"]["cameras"] == 3
+    assert s["totals"]["layers"] >= 5 and s["totals"]["videos"] == 0 and s["totals"]["cameras"] == 3
+    assert all(i["status"] == "not used" for i in s["items"] if i["folder"] in ("videos", "va_counts"))     # no video analytics
     lid = next(m["id"] for m in client.get("/api/inbox/layers", headers=h).json()["layers"] if m["name"] == "Sample Ghats")
     assert len(client.get(f"/api/inbox/layers/{lid}", headers=h).json()["features"]) == 3
-    v = client.get("/api/inbox/videos", headers=h).json()["videos"][0]
-    tok = h["Authorization"][7:]
-    r = client.get(f"/api/inbox/videos/{v['id']}/file?token={tok}", headers={"Range": "bytes=0-99"})
-    assert r.status_code == 206 and len(r.content) == 100 and r.headers["content-range"].startswith("bytes 0-99/")
-    assert client.get(f"/api/inbox/videos/{v['id']}/file").status_code == 401
+    assert client.get("/api/inbox/videos", headers=h).json()["videos"] == []
     ds = {d["id"]: d for d in client.get("/api/datasets", headers=h).json()["datasets"]}
     assert ds["D-06"]["route"] == "Department" and "Sample Ghats" in ds["D-06"]["status_now"]
 

@@ -14,25 +14,25 @@ import Login from './pages/Login'
 import Field from './pages/Field'
 
 const P = {
-  Overview: lazy(() => import('./pages/Overview')), CamDensity: lazy(() => import('./pages/CamDensity')),
+  Overview: lazy(() => import('./pages/Overview')),
   Live: lazy(() => import('./pages/LiveMonitor')), Alerts: lazy(() => import('./pages/Alerts')), Risk: lazy(() => import('./pages/Risk')),
   Missing: lazy(() => import('./pages/Missing')), Trimbak: lazy(() => import('./pages/Trimbak')), Calendar: lazy(() => import('./pages/Calendar')),
   Traffic: lazy(() => import('./pages/Traffic')), Routing: lazy(() => import('./pages/Routing')), AssistantPage: lazy(() => import('./pages/AssistantPage')),
   Zones: lazy(() => import('./pages/Zones')), Capacity: lazy(() => import('./pages/Capacity')), Coverage: lazy(() => import('./pages/Coverage')),
   PA: lazy(() => import('./pages/PA')), Suitability: lazy(() => import('./pages/Suitability')), Simulation: lazy(() => import('./pages/Simulation')),
   Replay: lazy(() => import('./pages/Replay')), Decom: lazy(() => import('./pages/Decom')), Reuse: lazy(() => import('./pages/Reuse')),
-  Env: lazy(() => import('./pages/Environment')), Rules: lazy(() => import('./pages/Rules')), Feeds: lazy(() => import('./pages/Feeds')), Video: lazy(() => import('./pages/Video')), Outlook: lazy(() => import('./pages/Outlook')), PeopleFlow: lazy(() => import('./pages/PeopleFlow')), Lanes: lazy(() => import('./pages/Lanes')),
-  PocM0: lazy(() => import('./pages/poc/PocM0')), PocM1: lazy(() => import('./pages/poc/PocM1')), PocM2: lazy(() => import('./pages/poc/PocM2')),
-  PocReg: lazy(() => import('./pages/poc/PocRegisters')), PocCounts: lazy(() => import('./pages/poc/PocCounts')), PocDoc: lazy(() => import('./pages/poc/PocExplainer')), PocJourney: lazy(() => import('./pages/poc/PocJourney')), PocDemand: lazy(() => import('./pages/poc/PocDemand')),
-  DataFolders: lazy(() => import('./pages/DataFolders')), CctvVideos: lazy(() => import('./pages/DataFolders').then((m) => ({ default: m.CctvVideos }))),
-  Forecast: lazy(() => import('./pages/Forecast')), Calibration: lazy(() => import('./pages/Calibration')), DataSources: lazy(() => import('./pages/DataSources')), Audit: lazy(() => import('./pages/Audit')), Users: lazy(() => import('./pages/Users')),
+  Env: lazy(() => import('./pages/Environment')), Rules: lazy(() => import('./pages/Rules')), Feeds: lazy(() => import('./pages/Feeds')), Outlook: lazy(() => import('./pages/Outlook')), Lanes: lazy(() => import('./pages/Lanes')),
+  PocM0: lazy(() => import('./pages/poc/PocM0')), VaSample: lazy(() => import('./pages/VaSample')), PocM1: lazy(() => import('./pages/poc/PocM1')), PocM2: lazy(() => import('./pages/poc/PocM2')),
+  PocReg: lazy(() => import('./pages/poc/PocRegisters')), PocDoc: lazy(() => import('./pages/poc/PocExplainer')), PocJourney: lazy(() => import('./pages/poc/PocJourney')), PocDemand: lazy(() => import('./pages/poc/PocDemand')),
+  DataFolders: lazy(() => import('./pages/DataFolders')),
+  Forecast: lazy(() => import('./pages/Forecast')), DataSources: lazy(() => import('./pages/DataSources')), Audit: lazy(() => import('./pages/Audit')), Users: lazy(() => import('./pages/Users')),
 }
 
 const OPS = ['R1', 'R2', 'R3', 'R4', 'R8']
 const NAV = [
   { group: 'Command Centre', ico: 'live', items: [
-    { to: '/overview', label: 'Overview', ico: 'globe', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.Overview, x: 'Opens the command-centre overview: live pilgrim count, crowd density from cameras, alerts, traffic and river level on one screen.' },
-    { to: '/live', label: 'Live Monitor', ico: 'live', roles: OPS, el: P.Live, x: 'Opens the detailed live map of the ghats: heat map from camera counts, gates, teams, alerts and camera views.' },
+    { to: '/overview', label: 'Overview', ico: 'globe', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.Overview, x: 'Opens the command-centre overview: live pilgrim count, crowd density from the twin models, alerts, traffic and river level on one screen.' },
+    { to: '/live', label: 'Live Monitor', ico: 'live', roles: OPS, el: P.Live, x: 'Opens the detailed live map of the ghats: heat map from the crowd models, gates, teams and alerts.' },
     { to: '/alerts', label: 'Alerts & Tasks', ico: 'alert', roles: OPS, el: P.Alerts, count: true, x: 'Opens every open alert and task. You can acknowledge, assign a team and close them here.' },
     { to: '/risk', label: 'Risk Dashboard', ico: 'risk', roles: ['R1', 'R3', 'R2', 'R8'], el: P.Risk, x: 'Shows which zones are most at risk right now and why.' },
     { to: '/outlook', label: 'Next 2 Hours', ico: 'forecast', roles: ['R1', 'R2', 'R3', 'R8'], el: P.Outlook, x: 'Shows where crowds are expected to build up in the next two hours.' },
@@ -40,14 +40,11 @@ const NAV = [
   ] },
   { group: 'Data', ico: 'data', items: [
     { to: '/data/library', label: 'Data Folders', ico: 'data', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.DataFolders, x: 'Shows everything kept in the data folders on the server – map layers, camera lists, videos, tables – and whether each file was read.' },
-    { to: '/data/videos', label: 'CCTV Videos', ico: 'camera', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.CctvVideos, x: 'Plays the CCTV clips from the videos folder at their camera on the map, and counts the people in them.' },
   ] },
-  { group: 'Crowd & Video Analytics', ico: 'users', items: [
+  { group: 'Crowd', ico: 'users', items: [
     { to: '/poc/m0', label: 'M0 · Baseline Snan Day', ico: 'live', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM0, x: 'Runs the normal Snan day along the Mumbai NH → parking → shuttle → ghats chain and shows where it will choke first.' },
-    { to: '/va/density', label: 'Camera → Density', ico: 'camera', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.CamDensity, x: 'Shows how each camera’s people count becomes crowd density on the map.' },
-    { to: '/poc/counts', label: 'Count Check', ico: 'check', roles: ['R1', 'R2', 'R3', 'R7', 'R8'], el: P.PocCounts, x: 'Compares camera counts with hand counts, day and night, so you know how far to trust them.' },
+    { to: '/va/sample', label: 'VA Alerts (sample)', ico: 'camera', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.VaSample, x: 'Shows the video-analytics alerts from a fixed sample file. Not live and not updated.' },
     { to: '/poc/demand', label: 'Peak-day Demand', ico: 'users', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocDemand, x: 'Shows how 2.25 crore pilgrims reach the ghats on a peak day, by arrival channel and road corridor.' },
-    { to: '/people-flow', label: 'People Flow', ico: 'users', roles: ['R1', 'R2', 'R3', 'R7', 'R8'], el: P.PeopleFlow, x: 'Shows people walking through the gates and lanes, and where they bunch up.' },
     { to: '/missing', label: 'Missing Persons', ico: 'missing', roles: ['R2', 'R6', 'R1', 'R3', 'R8'], el: P.Missing, x: 'Register and track lost-and-found cases.' },
     { to: '/trimbak', label: 'Trimbakeshwar', ico: 'temple', roles: ['R1', 'R2', 'R3', 'R8'], el: P.Trimbak, x: 'Live view of the Trimbakeshwar / Kushavarta area.' },
   ] },
@@ -66,7 +63,6 @@ const NAV = [
     { to: '/planning/zones', label: 'Zones', ico: 'zones', roles: ['R7', 'R3', 'R8'], el: P.Zones, x: 'Draw and edit zones, holding areas and gates.' },
     { to: '/planning/capacity', label: 'Capacity', ico: 'capacity', roles: ['R7', 'R3', 'R1', 'R8'], el: P.Capacity, x: 'How many people each zone can hold safely.' },
     { to: '/planning/coverage', label: 'Camera Coverage', ico: 'camera', roles: ['R7', 'R3', 'R8'], el: P.Coverage, x: 'Which areas the cameras can and cannot see.' },
-    { to: '/planning/calibration', label: 'Camera Calibration', ico: 'target', roles: ['R7', 'R8', 'R2'], el: P.Calibration, x: 'Match each camera view to the ground on the map so counts land in the right place.' },
     { to: '/planning/pa', label: 'PA Audibility', ico: 'pa', roles: ['R7', 'R3', 'R8'], el: P.PA, x: 'Where public-address announcements can be heard.' },
     { to: '/planning/suitability', label: 'Site Suitability', ico: 'site', roles: ['R7', 'R3', 'R1', 'R8'], el: P.Suitability, x: 'Find good sites for facilities.' },
     { to: '/planning/simulation', label: 'Crowd Simulation', ico: 'sim', roles: ['R7', 'R3', 'R2', 'R1', 'R8'], el: P.Simulation, x: 'Test a crowd plan before the day.' },
@@ -84,7 +80,6 @@ const NAV = [
   { group: 'Administration', ico: 'rules', items: [
     { to: '/admin/rules', label: 'Alert Rules', ico: 'rules', roles: ['R8', 'R3', 'R1'], el: P.Rules, x: 'Set when an alert is raised and who gets it.' },
     { to: '/admin/feeds', label: 'Data Feeds', ico: 'feeds', roles: ['R8', 'R2', 'R1'], el: P.Feeds, x: 'Health of every incoming feed.' },
-    { to: '/admin/video', label: 'Video Feeds', ico: 'camera', roles: ['R8', 'R7', 'R2', 'R1'], el: P.Video, x: 'Add or check live camera feeds that the video analytics reads.' },
     { to: '/admin/datasources', label: 'Data Sources', ico: 'data', roles: ['R8', 'R7', 'R1'], el: P.DataSources, x: 'Where each map layer and data set comes from.' },
     { to: '/admin/forecast', label: 'Forecast Accuracy', ico: 'forecast', roles: ['R8', 'R1', 'R2'], el: P.Forecast, x: 'How close past forecasts were to what happened.' },
     { to: '/admin/audit', label: 'Audit & Messages', ico: 'audit', roles: ['R8', 'R1', 'R2'], el: P.Audit, x: 'Who did what, and every message sent.' },
@@ -237,7 +232,7 @@ function Shell() {
   useEffect(() => { const h = (e) => setThemeKey(e.detail); window.addEventListener('kdt-theme', h); return () => window.removeEventListener('kdt-theme', h) }, [])
   const setSound = (v) => { soundOn.current = v; setSoundState(v) }
   const nav = useNavigate()
-  const user = auth.user
+  const user = auth.user || { role: '', name: '' }  // signed out mid-render: the page is already going to /login
   const allowed = (it) => user.role === 'R8' || it.roles.includes(user.role)
   const feedsBad = state ? Object.values(state.feeds).filter((s) => s !== 'OK').length : 0
   const openCount = state ? state.open_alerts.length : 0

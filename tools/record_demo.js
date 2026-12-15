@@ -7,11 +7,10 @@ try { pw = require('playwright') } catch { pw = require('playwright-core') }
 const BASE = process.env.KDT_URL || 'http://127.0.0.1:8000'
 const OUT = process.argv[2] || 'demo_record.json'
 const USER = process.env.KDT_DEMO_USER || 'admin'
-const ROUTES = ['/overview', '/live', '/alerts', '/risk', '/outlook', '/assistant', '/data/library', '/data/videos', '/poc/m0', '/va/density',
-  '/poc/counts', '/poc/demand', '/people-flow', '/missing', '/trimbak', '/traffic', '/routing', '/planning/lanes', '/post/environment',
-  '/calendar', '/planning/zones', '/planning/capacity', '/planning/coverage', '/planning/calibration', '/planning/pa', '/planning/suitability',
+const ROUTES = ['/overview', '/live', '/alerts', '/risk', '/outlook', '/assistant', '/data/library', '/poc/m0', '/va/sample', '/poc/demand', '/missing', '/trimbak', '/traffic', '/routing', '/planning/lanes', '/post/environment',
+  '/calendar', '/planning/zones', '/planning/capacity', '/planning/coverage', '/planning/pa', '/planning/suitability',
   '/planning/simulation', '/poc/journeys', '/poc/explainer', '/poc/registers', '/post/replay', '/post/decom', '/post/reuse', '/admin/rules',
-  '/admin/feeds', '/admin/video', '/admin/datasources', '/admin/forecast', '/admin/audit', '/admin/users']
+  '/admin/feeds', '/admin/datasources', '/admin/forecast', '/admin/audit', '/admin/users']
 const strip = (u) => { const x = new URL(u, BASE); for (const k of ['token', 't', '_']) x.searchParams.delete(k); return x.pathname + x.search }
 
 ;(async () => {
@@ -48,7 +47,6 @@ const strip = (u) => { const x = new URL(u, BASE); for (const k of ['token', 't'
   // data folders: every layer, so any of them can be switched on in the demo
   const L = await rec('GET', '/api/inbox/layers')
   for (const m of (L?.layers || []).filter((m) => !m.big)) await rec('GET', `/api/inbox/layers/${m.id}`)
-  for (const v of (await rec('GET', '/api/inbox/videos'))?.videos || []) await rec('GET', `/api/inbox/videos/${v.id}`)
   // M1 and M2 running (the demo opens them running; "End scenario" goes back to the start screen)
   await rec('POST', '/api/poc/m1/start', {})
   await visit('/poc/m1', 9000)

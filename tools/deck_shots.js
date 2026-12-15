@@ -1,5 +1,5 @@
 const { chromium } = require(process.env.PW || 'playwright-core')
-const B = 'http://127.0.0.1:8000'
+const B = process.env.B || 'http://127.0.0.1:8000'
 const H = { 'content-type': 'application/json' }
 async function login(u) {
   let r = await fetch(B + '/api/auth/login', { method: 'POST', headers: H, body: JSON.stringify({ username: u, password: 'kumbh123' }) }).then((x) => x.json())
@@ -70,9 +70,7 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms))
     await p.evaluate(() => window.scrollTo(0, 99999)); await W(1000); await shot('36_m2_detail2')
   })
   await step('m2stop', async () => { await fetch(B + '/api/poc/m2/stop', { method: 'POST', headers: A, body: '{}' }) })
-  await step('cam', async () => { await go('/va/density', 8000); await shot('40_cam') })
-  await step('counts', async () => { await go('/poc/counts', 6000); await shot('41_counts') })
   await step('reg', async () => { await go('/poc/registers', 5000); await shot('42_reg') })
-  await step('video', async () => { await go('/data/videos', 6000); await shot('43_video') })
+  await step('va', async () => { await go('/va/sample', 5000); await shot('43_va') })
   await b.close()
 })()

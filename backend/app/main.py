@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import seed
-from .api import admin, core, operations, planning, post, v23, opendata, video, agents, poc, inbox as inbox_api
+from .api import admin, core, operations, planning, post, v23, opendata, poc, va_sample, inbox as inbox_api
 from .config import FRONTEND_DIST
 from .engine.loop import engine
 
@@ -30,8 +30,6 @@ async def lifespan(app):
     task = asyncio.create_task(engine.run())
     yield
     task.cancel()
-    from .services import videova
-    videova.stop()
 
 
 app = FastAPI(title="Kumbh Digital Twin PoC", version="1.0.0", lifespan=lifespan,
@@ -47,7 +45,7 @@ async def _unexpected(request, exc):
     log.exception("unexpected error on %s %s", request.method, request.url.path)
     from fastapi.responses import JSONResponse
     return JSONResponse(status_code=500, content={"detail": "Something went wrong. Please try again; if it keeps happening, contact the administrator."})
-for r in (core.router, operations.router, planning.router, admin.router, post.router, v23.router, opendata.router, video.router, agents.router, poc.router, inbox_api.router):
+for r in (core.router, operations.router, planning.router, admin.router, post.router, v23.router, opendata.router, va_sample.router, poc.router, inbox_api.router):
     app.include_router(r)
 
 
@@ -83,6 +81,8 @@ if os.path.isdir(FRONTEND_DIST):
 
     @app.get("/{path:path}")
     async def spa(path: str):
+        if path.startswith("api/"):
+            return JSONResponse({"detail": "Not found"}, status_code=404)
         f = os.path.join(FRONTEND_DIST, path)
         if path and os.path.isfile(f):
             return FileResponse(f)

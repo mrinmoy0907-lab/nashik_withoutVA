@@ -45,7 +45,7 @@ def init(world):
 
 
 def couple(world):
-    """Chain occupancy → twin ground truth for the POC zones (the cameras observe it like any other crowd)."""
+    """Chain occupancy → twin ground truth for the POC zones (the heat map and zone density read it directly)."""
     ch = world.poc_chain
     s = ch.s
     for g, occ in s["ghat"].items():

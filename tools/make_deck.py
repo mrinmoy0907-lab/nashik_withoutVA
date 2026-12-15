@@ -45,7 +45,7 @@ title(kicker="Nashik – Trimbakeshwar Kumbh Mela 2027 · Digital Twin POC",
       h="How the Digital Twin works",
       sub="A step-by-step walkthrough of the portal and the three department use cases – "
           "M0 Baseline Snan Day, M1 Ghat Flood & Evacuation, M2 Shuttle Incident.",
-      note="All live feeds in the POC are simulated and marked SIM. Screens are from the running portal.")
+      note="Edition without video analytics: crowd density comes from the twin's models; video-analytics alerts are shown from a fixed sample file. Simulated feeds are marked SIM. Screens are from the running portal.")
 
 S.append({"kind": "chain", "h": "The solution in one page",
           "lead": "The twin models the whole access chain of one corridor – from the Mumbai NH to the Sadhugram ghats and back – "
@@ -58,7 +58,7 @@ S.append({"kind": "chain", "h": "The solution in one page",
 
 text(h="Every scenario follows the same six stages",
      lead="Each scenario page carries a six-stage bar. The highlighted stage tells the operator what to do next; its button does it.",
-     cards=[("1 · DETECT", "What the sensors say now – river gauge, cameras, parking, shuttle GPS. A camera that stops reporting is shown as “not measured”."),
+     cards=[("1 · DETECT", "What the sensors and models say now – river gauge, parking, shuttle GPS and the crowd model on every zone."),
             ("2 · CONNECT", "How the event spreads along the chain – parking, shuttle, walking corridor, holding areas, ghats."),
             ("3 · FORESEE", "What happens next – when a place fills, when water reaches a step, how far a queue grows."),
             ("4 · AI ENGINE", "Which model produced the answer, with its range (best / worst case) and model card."),
@@ -87,18 +87,18 @@ text(h="Which model answers which question",
             ("M1 · evacuation start, exits, upstream pauses", "MC-3 Evacuation planner", "Time-stepped network evacuation; exit capacity = width × 1.3 p/m/s × Weidmann factor; contraflow; pinch-point risk", "Python · NumPy"),
             ("M1 · walking routes ghat → holding area", "Routing (P-08)", "Dijkstra shortest path on the real road / footpath network, speed slowed by density", "NetworkX · OpenStreetMap roads"),
             ("M2 · bus queue, spillback, recovery", "MC-4 Junction queue model", "Lane-group input–output queueing per 30 s; capacity = 1,800 pcu/h/lane × lanes × green split; spillback by link length", "Python · NumPy"),
-            ("Crowd count and density from CCTV", "MC-5 Crowd analytics", "YOLOX-S person detector → foot point → ground homography → people ÷ ground seen", "OpenCV DNN · ONNX"),
+            ("Crowd density per zone", "Twin crowd model (zone dynamics + MC-1 chain)", "Arrival curve × zone dynamics; ghats and holding areas from the corridor chain; people ÷ usable area", "Python · NumPy"),
             ("Crowd in 30 / 60 / 90 / 120 min", "MC-6 Crowd forecast", "LightGBM quantile regression (P10 / P50 / P90) + simulation run forward from now", "LightGBM"),
-            ("People-flow, drills, what-if", "MC-7 Walkers · MC-8 Crowd simulation", "Agent walkers on the footpath network; macroscopic cell-transmission over the zone graph", "NetworkX · Shapely")])
+            ("Drills and what-if", "MC-8 Crowd simulation", "Macroscopic cell-transmission over the zone graph", "NetworkX · Shapely")])
 
-shot(n="01_overview", model="Crowd density from cameras (MC-5) · crowd forecast (MC-6, LightGBM) · zone risk score", step="Start here", h="Overview – the command-centre picture",
+shot(n="01_overview", model="Crowd density from the twin's crowd model · crowd forecast (MC-6, LightGBM) · zone risk score", step="Start here", h="Overview – the command-centre picture",
      do=["Open <b>Overview</b> from the left menu.", "Top cards: pilgrims now, crowd density, open alerts, traffic and river level.",
-         "The map shows the crowd heat map from cameras, routes, facilities and every layer from the data folders."],
-     twin="Refreshes every few seconds from the live twin. Click any zone or camera for its numbers and trend.",
+         "The map shows the crowd heat map from the crowd model, routes, facilities and every layer from the data folders."],
+     twin="Refreshes every few seconds from the live twin. Click any zone for its numbers and trend.",
      who="ICCC operator · commander")
 
-shot(n="02_data", model="No model – automatic file reader: KML / KMZ / SHP / GeoJSON / Excel / video, matched to twin zones by name", step="Data", h="Data folders – drop files, the twin updates itself",
-     do=["Copy map layers (KML, KMZ, SHP, GeoJSON), camera lists (Excel), CCTV videos and tables into the data folder.",
+shot(n="02_data", model="No model – automatic file reader: KML / KMZ / SHP / GeoJSON / Excel, matched to twin zones by name", step="Data", h="Data folders – drop files, the twin updates itself",
+     do=["Copy map layers (KML, KMZ, SHP, GeoJSON), camera lists (Excel) and tables into the data folder.",
          "Open <b>Data Folders</b>: every file is listed with what it is and whether it was read."],
      twin="Files are sorted automatically. A layer whose name matches a zone, parking lot or corridor line replaces it in the twin; "
           "new ghats or holding areas appear as draft zones to confirm. Files added later are picked up within seconds.",
@@ -111,14 +111,15 @@ text(h="Data and feeds used in the POC",
             ("River stage at the ghats", "Routed release + runoff; stage from the issued stage–discharge tables"),
             ("Parking occupancy (OP / IP)", "Chain model: NH arrivals by hourly profile × vehicle mix"),
             ("Shuttle GPS (AVL)", "Each of 1,800 MSRTC buses simulated on the OP ↔ IP route"),
-            ("Crowd counts (CCTV)", "Camera counts from the twin's density field; gaps estimated and labelled"),
+            ("Crowd per zone", "Twin crowd model: arrival curve, zone dynamics and the corridor chain"),
+            ("Video-analytics alerts", "Not simulated – a fixed sample file (100 vendor sandbox alerts), shown as is"),
             ("Junction counts (M2)", "Shuttle and local flows per arm, queueing per 30 s"),
             ("Breakdown / accident inject", "Operator inject: 1 lane ~25 min or 2 lanes ~45 min")],
      table2=[("Issued data", "Used for"),
              ("Pilgrim and vehicle totals, corridor shares, lanes", "Demand of the chain model"),
              ("Gangapur dam, travel time, 2026 observed flood", "Flood model inputs and calibration"),
              ("Kapila / Nandini stage–discharge tables", "When each ghat level goes under water"),
-             ("Camera master, zone map, footage", "Camera views, count check, crowd analytics")])
+             ("Camera master, zone map", "Camera locations and zone outlines")])
 
 # ---------------------------------------------------------------- M0
 section(tag="M0", h="Baseline Snan Day", sub="Traffic Police · MSRTC · Police crowd control",
@@ -191,7 +192,7 @@ pipe(tag="M1 model", h="Flood model – MC-2 Flood forecast",
 
 pipe(tag="M1 model", h="Evacuation model – MC-3 Evacuation planner",
      lead="Works on top of the flood forecast. For each ghat it compares the time needed to empty it with the time left before its last way out floods.",
-     steps=[("People on the ghat", "From cameras; chain model where a camera is down", "people per ghat level"),
+     steps=[("People on the ghat", "From the corridor chain model", "people per ghat level"),
             ("Deadline", "Earliest flooding of the last way out, minus a safety margin", "P90 flood time − margin"),
             ("Exit capacity", "How fast people can leave", "clear width × 1.3 p/m/s × Weidmann factor"),
             ("Latest start", "When clearing must begin", "deadline − people ÷ exit capacity − pre-movement"),
@@ -215,9 +216,9 @@ shot(n="21_m1_detect", model="MC-2 Flood forecast: SCS-CN → unit hydrograph �
           "An alert is raised only when the worst case reaches an occupied level within 90 minutes and two forecasts agree – this keeps false alarms down.",
      who="ICCC operator · Disaster Management Cell")
 
-shot(n="22_m1_six", model="MC-3 Evacuation planner + crowd per ghat from CCTV (MC-5)", step="M1 · Step 3", h="CONNECT → FORESEE – people on the ghats and the time left",
+shot(n="22_m1_six", model="MC-3 Evacuation planner + crowd per ghat from the corridor model (MC-1)", step="M1 · Step 3", h="CONNECT → FORESEE – people on the ghats and the time left",
      do=["Press <b>Acknowledge flood alert</b>.", "“Ghats – last way out and clearance”: for each ghat, people on it, which exit floods last and when, how long it takes to empty, the latest start and the spare minutes."],
-     twin="Pilgrims per ghat come from the cameras (with coverage); a camera that is down shows “not measured” and the ghat falls back to the chain model.",
+     twin="Pilgrims per ghat come from the corridor chain model, which follows every arrival from parking to the ghat.",
      who="Disaster Management Cell · commander")
 
 shot(n="23_m1_flood", model="MC-2 Muskingum routing along the river (400 m cells) + issued stage–discharge tables", step="M1 · Step 4", h="Play the flood on the map",
@@ -276,7 +277,7 @@ pipe(tag="M2 model", h="Traffic model – MC-4 Junction queue model",
             ("Spillback", "Queue reaches J0, then the OP gate", "queue > link length"),
             ("Playbook", "P1–P6 change capacity or demand", "each step re-run without it to show its value"),
             ("Recommendation", "Smallest set of steps with no spillback and fastest recovery", "combinations tested")],
-     cards=[("Location", "From the bus GPS (AVL), CCTV or a patrol report; snapped to the route. Near J0 / J1 / J2 it is a signal junction, otherwise open road."),
+     cards=[("Location", "From the bus GPS (AVL) or a patrol report; snapped to the route. Near J0 / J1 / J2 it is a signal junction, otherwise open road."),
             ("Outputs", "Queue per arm, time it reaches J0 and the OP gate, recovery time, T+0 / T+15 / T+45 table."),
             ("Sensitivity", "Each input ±20% – which one moves the recovery time most."),
             ("Check / limits", "Baseline delays checked against HCM signal-junction values; no lane-changing microsimulation, turning shares fixed.")])
@@ -290,7 +291,7 @@ shot(n="30_m2_start", model="MC-1 shuttle agents (bus positions)", step="M2 · S
 shot(n="31_m2_gps", model="Bus GPS (AVL) snapped to the route; junction or open road within 200 m", step="M2 · Step 2", h="Where is it? – take it from the bus GPS",
      do=["Press <b>Use a shuttle's GPS</b>, or click the route or a bus on the map.", "The spot is shown with its distance from Outer Parking and whether it is a signal junction or open road.",
          "Press <b>Start incident →</b>."],
-     twin="In operation the location comes from the bus's live GPS (it stops off-schedule on the carriageway), or from CCTV / a patrol report. "
+     twin="In operation the location comes from the bus's live GPS (it stops off-schedule on the carriageway), or from a patrol report. "
           "Within 200 m of J0, J1 or J2 it is treated as a signal junction.",
      who="ICCC operator")
 
@@ -322,33 +323,25 @@ text(h="The traffic-police playbook in M2",
             ("P6", "T+10", "Hold inflow upstream of OP (VMS); meter shuttle departures; phased release", "Arrivals ≤ capacity at the site", "Traffic Police + MSRTC")])
 
 # ---------------------------------------------------------------- trust
-section(tag="Trust", h="Can the numbers be trusted?", sub="Cameras · count check · registers",
-        lead="Every number on the scenario pages can be traced back: from camera count to density, from model to hand count, from assumption to source.")
+section(tag="Trust", h="Can the numbers be trusted?", sub="Crowd model · VA sample · registers",
+        lead="Every number on the scenario pages can be traced back: from model to input, from assumption to source.")
 
-pipe(tag="Density model", h="Crowd density – MC-5 Crowd analytics on CCTV",
-     lead="The same pipeline serves real video, the VA vendor's counts and the simulated feeds, so every screen reads density the same way.",
-     steps=[("Video frame", "Every 2 s from each camera (file or live stream)", "RTSP / HTTP / video file"),
-            ("Detect people", "Person detector on the frame", "YOLOX-S (ONNX) on OpenCV DNN · HOG fallback"),
-            ("Foot point", "Bottom-centre of each person box", "where the person stands"),
-            ("To the ground", "Pixel → map position", "camera homography (≥ 6 surveyed points or camera pose)"),
-            ("Ground seen", "Only the walkable area the camera really sees", "counting area ∩ walkable ∩ range"),
-            ("Density", "People ÷ ground seen, spread over a grid", "p/m² per camera and per cell"),
-            ("Zone density", "Cells added up per zone; gaps estimated", "people ÷ covered area · coverage %")],
+pipe(tag="Density model", h="Crowd density – from the twin's models",
+     lead="This edition has no video analytics. Crowd on every zone comes from the twin's own models, so every screen reads density the same way.",
+     steps=[("Arrivals", "Pilgrims arriving by hour of the day", "issued totals × hourly arrival curve"),
+            ("Corridor chain", "Parking → shuttle → walk → holding areas → ghats", "MC-1, 30-second steps"),
+            ("Zone dynamics", "Inflow, outflow and dwell per zone; gates and holding areas", "stock-and-flow per zone"),
+            ("Density", "People ÷ usable area of the zone", "p/m² per zone"),
+            ("Heat map", "Zone density spread over the walkable ground", "grid cells weighted by walkability")],
      cards=[("Forecast", "MC-6: LightGBM quantile regression gives P10 / P50 / P90 density at +30 … +120 min, plus a 2-hour simulation from the live state."),
-            ("Correction", "Dense-crowd occlusion and night under-counting are corrected per camera, fitted on hand-counted frames (Count Check)."),
-            ("Camera down", "Shown as “not measured”; the zone falls back to the model and is flagged."),
-            ("Limits", "Under-counts above ~2 p/m² before correction (people hidden behind each other); a density-map model is planned.")])
+            ("Video analytics", "Shown only as a fixed sample of vendor alerts (crowd estimation and face recognition); it does not feed the twin."),
+            ("Limits", "Model density follows the plan and the arrivals; local crowding that the plan does not foresee is not seen without video analytics.")])
 
-shot(n="40_cam", model="MC-5: YOLOX-S detector (OpenCV DNN) → ground homography → density grid", step="Cameras", h="Camera → Density",
-     do=["Open <b>Camera → Density</b>.", "Five steps: camera counts people → divide by the ground it sees → density per camera → spread over the map → zone density.",
-         "Click a camera to see its count, ground area and density."],
-     twin="Areas no camera sees are estimated from neighbouring cameras and labelled “estimated”.",
-     who="ICCC operator · GIS planner")
-
-shot(n="41_counts", model="Density-aware occlusion correction + night profile, per camera", step="Accuracy", h="Count Check – model vs hand count",
-     do=["Open <b>Count Check</b>.", "For every camera: model count against hand count, by day and by night, before and after the fix."],
-     twin="The detector under-counts in dense crowds and at night. A density-aware correction per camera and a night profile bring the error down (e.g. night 26% → 3.6%).",
-     who="Evaluators · ICCC")
+shot(n="43_va", model="No model – fixed sample file of video-analytics alerts (not live, not updated, not simulated)", step="VA sample", h="VA Alerts (sample)",
+     do=["Open <b>Crowd ▸ VA Alerts (sample)</b>.", "100 alerts from a vendor sandbox: crowd estimation per camera (estimate vs average) and face recognition (watch-list match / not enrolled).",
+         "Filter the alert list by type or priority."],
+     twin="Names, face images and camera addresses are not shown. The sample cameras are outside Nashik, so they are listed, not placed on the map.",
+     who="ICCC operator · evaluators")
 
 shot(n="42_reg", model="One-at-a-time sensitivity (±20%), tornado chart", step="Registers", h="Registers & Models",
      do=["Open <b>Registers &amp; Models</b>.", "Assumption Register (65 items, each with value, justification and source), Synthetic Data Register, Model cards, and Sensitivity."],
@@ -358,10 +351,10 @@ shot(n="42_reg", model="One-at-a-time sensitivity (±20%), tornado chart", step=
 text(h="Software and data behind the portal",
      cards=[("Web portal", "React + MapLibre GL map (2D / 3D), one page per role; field view on the phone; live updates over WebSocket."),
             ("Twin engine", "Python (FastAPI) – one engine ticks every 30 s and runs all models on the same live state."),
-            ("Maths and geometry", "NumPy / SciPy for the models; Shapely + pyproj for zones, steps, camera footprints and areas."),
+            ("Maths and geometry", "NumPy / SciPy for the models; Shapely + pyproj for zones, steps and areas."),
             ("Networks and routing", "NetworkX – Dijkstra on the OpenStreetMap / Overture road and footpath network."),
-            ("Machine learning", "LightGBM (crowd forecast); YOLOX-S person detector on OpenCV DNN (ONNX); scikit-learn for the assistant's search."),
-            ("Data in", "KML, KMZ, Shapefile, GeoJSON, Excel / CSV, videos – read straight from the data folders; issued rating tables and dam data.")])
+            ("Machine learning", "LightGBM (crowd forecast); scikit-learn for the assistant's search."),
+            ("Data in", "KML, KMZ, Shapefile, GeoJSON, Excel / CSV – read straight from the data folders; issued rating tables and dam data.")])
 
 text(h="Demo day – 45 minutes",
      table=[("Part", "What is shown"),
@@ -369,16 +362,16 @@ text(h="Demo day – 45 minutes",
             ("M0 · 10 min", "Walk the chain; live status; click a row or zone for trend and forecast; bottlenecks and time to fill"),
             ("M1 · 15 min", "Start at T−120; forecast with range; levels and times; choose destinations; approve; ghats clear before the water"),
             ("M2 · 10 min", "Pick the location (map or bus GPS); lanes lost; queue on the map; spillback; playbook with savings; T+0 / T+15 / T+45"),
-            ("Six stages", "Step through DETECT → ACT; switch a camera off to show “not measured”"),
-            ("Count check", "Model vs hand count per camera, day / night, before / after")],
+            ("Six stages", "Step through DETECT → ACT on each scenario"),
+            ("VA sample", "The fixed sample of vendor alerts – crowd estimation and face recognition")],
      cards=[("Change one input live", "Change the dam release or rainfall on M1, or switch a playbook step on M2 – the recommendations change at once."),
-            ("What the model got wrong", "Under-counting in dense crowds and at night – and the per-camera fix, on Count Check."),
+            ("Data folders", "Drop a map layer into the data folder – the twin and every map update by themselves."),
             ("Which assumption matters most", "Run sensitivity on M1 / M2 – the tornado chart ranks the inputs.")])
 
 text(h="From POC to Kumbh 2027",
      table=[("In the POC", "For Kumbh 2027"),
             ("One corridor (Mumbai NH) with 7 places", "All 8 road corridors into Nashik and the Trimbak chain – same building blocks"),
-            ("Simulated feeds (SIM)", "Live CCTV analytics, parking sensors, MSRTC GPS, gate counters, rainfall, dam releases, river gauges – same formats"),
+            ("Simulated feeds (SIM)", "Video analytics (live crowd and alerts) can be added; parking sensors, MSRTC GPS, gate counters, rainfall, dam releases, river gauges – same formats"),
             ("Indicative corridor geometry", "Issued KML and surveyed widths, loaded through the data folders"),
             ("Parameters from the Assumption Register", "Re-calibrated on trial days and rehearsals; forecasts retrained on real history"),
             ("Demo scenarios M1, M2", "Standing playbooks for floods, junction incidents and other hazards, exercised in drills")])

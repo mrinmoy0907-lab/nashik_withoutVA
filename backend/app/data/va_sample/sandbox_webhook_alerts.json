@@ -1,0 +1,3052 @@
+[
+  {
+    "alertId": "d3ec0a72-bf9e-44c3-bb50-cc0c25ca6840",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:12.936Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.32871111830075583,
+        "y": 0.46909747300324617
+      },
+      {
+        "x": 0.37031270066897076,
+        "y": 0.46909747300324617
+      },
+      {
+        "y": 0.5854169810259784,
+        "x": 0.37031270066897076
+      },
+      {
+        "x": 0.32871111830075583,
+        "y": 0.5854169810259784
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"66.27\", \"Cosine Similarity\": \"0.077\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "66.27",
+      "Cosine Similarity": "0.077"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "2ebcfac0-4584-4d94-bb54-d3e22decfedb",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:12.566Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": -0.000244140625,
+        "y": 0.21701401427940087
+      },
+      {
+        "y": 0.21701401427940087,
+        "x": 0.018554697434107464
+      },
+      {
+        "x": 0.018554697434107464,
+        "y": 0.2755209905129892
+      },
+      {
+        "y": 0.2755209905129892,
+        "x": -0.000244140625
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.05\", \"Cosine Similarity\": \"0.103\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.05",
+      "Cosine Similarity": "0.103"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "8e8b9ac3-6e92-4260-a296-0fae77063893",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:54:12.453Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"crowdEstimate\": 141, \"Region Name\": \"region1\", \"Average Crowd Count\": 132}",
+    "objectAttributes": {
+      "crowdEstimate": 141,
+      "Region Name": "region1",
+      "Average Crowd Count": 132
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "6830d936-155b-47e7-a625-ce3847b42ebf",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:12.267Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.06845707098642985,
+        "y": 0.35815989882857713
+      },
+      {
+        "x": 0.10263677438100179,
+        "y": 0.35815989882857713
+      },
+      {
+        "x": 0.10263677438100179,
+        "y": 0.4425349412141023
+      },
+      {
+        "x": 0.06845707098642985,
+        "y": 0.4425349412141023
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"78.66\", \"Cosine Similarity\": \"0.036\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "78.66",
+      "Cosine Similarity": "0.036"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "b29395d3-484e-40b5-90c6-c175c1e884a0",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:11.984Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.06474612355232238,
+        "y": 0.4329863089102286
+      },
+      {
+        "x": 0.10234379967053732,
+        "y": 0.4329863089102286
+      },
+      {
+        "x": 0.10234379967053732,
+        "y": 0.5357641432020399
+      },
+      {
+        "x": 0.06474612355232238,
+        "y": 0.5357641432020399
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"72.09\", \"Cosine Similarity\": \"0.039\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "72.09",
+      "Cosine Similarity": "0.039"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "2d53d277-b12d-4ab9-b0e0-1701d833386b",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9099733458705682,
+    "timeStamp": "2026-12-03T08:54:10.869Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.17675790786743165,
+        "y": 0.5270836300320095
+      },
+      {
+        "x": 0.2414063771565755,
+        "y": 0.5270836300320095
+      },
+      {
+        "x": 0.2414063771565755,
+        "y": 0.6815976036919488
+      },
+      {
+        "x": 0.17675790786743165,
+        "y": 0.6815976036919488
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Cosine Similarity\": \"0.040\", \"Face Profile\": \"front\", \"Detection Conf\": \"81.28\"}",
+    "objectAttributes": {
+      "Cosine Similarity": "0.040",
+      "Face Profile": "front",
+      "Detection Conf": "81.28"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "6d7c80eb-c592-4fbc-89c4-73905ef0b3a8",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:09.829Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.12441413402557373,
+        "y": 0.21701401251333732
+      },
+      {
+        "x": 0.15458993117014566,
+        "y": 0.21701401251333732
+      },
+      {
+        "x": 0.15458993117014566,
+        "y": 0.2818577978346083
+      },
+      {
+        "x": 0.12441413402557373,
+        "y": 0.2818577978346083
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.31\", \"Cosine Similarity\": \"0.034\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.31",
+      "Cosine Similarity": "0.034"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "abb8ed97-39e1-4388-ae7a-6a21f790b622",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.89344940692523,
+    "timeStamp": "2026-12-03T08:54:09.645Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "y": 0.2670140337060999,
+        "x": 0.19238291382789613
+      },
+      {
+        "y": 0.2670140337060999,
+        "x": 0.22978527744611105
+      },
+      {
+        "x": 0.22978527744611105,
+        "y": 0.35555574982254595
+      },
+      {
+        "x": 0.19238291382789613,
+        "y": 0.35555574982254595
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"80.56\", \"Cosine Similarity\": \"0.091\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "80.56",
+      "Cosine Similarity": "0.091"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "782fe7be-d120-4cec-8d81-81572e315d43",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:09.318Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": -4.8828125e-05,
+        "y": 0.298090429659243
+      },
+      {
+        "x": 0.01791993180910746,
+        "y": 0.298090429659243
+      },
+      {
+        "y": 0.37100713164718063,
+        "x": 0.01791993180910746
+      },
+      {
+        "x": -4.8828125e-05,
+        "y": 0.37100713164718063
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Detection Conf\": \"80.68\", \"Cosine Similarity\": \"0.361\", \"Face Profile\": \"front\"}",
+    "objectAttributes": {
+      "Detection Conf": "80.68",
+      "Cosine Similarity": "0.361",
+      "Face Profile": "front"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "75220d66-4c35-41d6-b964-53f9ddb31502",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:54:09.254Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 132, \"crowdEstimate\": 154}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 132,
+      "crowdEstimate": 154
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "ac01b2ce-82ac-421b-b6b2-372b9e2130ce",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:09.187Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "y": 0.26527792965924296,
+        "x": -4.8828125e-05
+      },
+      {
+        "x": 0.026757826407750446,
+        "y": 0.26527792965924296
+      },
+      {
+        "x": 0.026757826407750446,
+        "y": 0.33489602053606954
+      },
+      {
+        "x": -4.8828125e-05,
+        "y": 0.33489602053606954
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"80.19\", \"Cosine Similarity\": \"0.009\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "80.19",
+      "Cosine Similarity": "0.009"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "27a8d5fc-30a6-4fe4-ac9b-de6bff9854e2",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:54:07.572Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.15986336767673492,
+        "y": 0.22430567564787687
+      },
+      {
+        "x": 0.19257822930812835,
+        "y": 0.22430567564787687
+      },
+      {
+        "x": 0.19257822930812835,
+        "y": 0.30408002358895764
+      },
+      {
+        "x": 0.15986336767673492,
+        "y": 0.30408002358895764
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.94\", \"Cosine Similarity\": \"0.091\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.94",
+      "Cosine Similarity": "0.091"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "83c26257-19f0-49b3-8dc7-87539763ca48",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:54:06.080Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 132, \"crowdEstimate\": 143}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 132,
+      "crowdEstimate": 143
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "8c5886d8-ac00-4c65-97f7-908c249a8c3e",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:54:02.715Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 132, \"crowdEstimate\": 160}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 132,
+      "crowdEstimate": 160
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "70f2c563-6015-4c3e-9ebf-e31972cb9fae",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:59.370Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 132, \"crowdEstimate\": 148}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 132,
+      "crowdEstimate": 148
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "39cf8a98-530d-47b7-9114-2ba749600ae8",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:55.825Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 132, \"crowdEstimate\": 153}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 132,
+      "crowdEstimate": 153
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "1c3bb859-6d19-4ce0-be51-5b90f30177e6",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:52.885Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.07475589414437613,
+        "y": 0.1314236870518437
+      },
+      {
+        "x": 0.09218754470348359,
+        "y": 0.1314236870518437
+      },
+      {
+        "y": 0.16857648249025697,
+        "x": 0.09218754470348359
+      },
+      {
+        "x": 0.07475589414437613,
+        "y": 0.16857648249025697
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"65.22\", \"Cosine Similarity\": \"0.045\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "65.22",
+      "Cosine Similarity": "0.045"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "29d58cdc-8c7c-47ff-ad46-faabec9ab220",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:52.588Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 131, \"crowdEstimate\": 160}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 131,
+      "crowdEstimate": 160
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "b67ee34f-c288-4975-87c9-f54dca94b5b2",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:51.384Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.03374024977286657,
+        "y": 0.12248269893504955
+      },
+      {
+        "x": 0.05009768058856328,
+        "y": 0.12248269893504955
+      },
+      {
+        "y": 0.16059035901670102,
+        "x": 0.05009768058856328
+      },
+      {
+        "x": 0.03374024977286657,
+        "y": 0.16059035901670102
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"66.71\", \"Cosine Similarity\": \"0.039\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "66.71",
+      "Cosine Similarity": "0.039"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "cec64555-eadd-4793-9334-550024ad127f",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:49.871Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.24658215443293255,
+        "y": 0.13211813149628815
+      },
+      {
+        "x": 0.26372083425521853,
+        "y": 0.13211813149628815
+      },
+      {
+        "x": 0.26372083425521853,
+        "y": 0.16883689915692365
+      },
+      {
+        "x": 0.24658215443293255,
+        "y": 0.16883689915692365
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"67.74\", \"Cosine Similarity\": \"0.019\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "67.74",
+      "Cosine Similarity": "0.019"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "ff41d0c3-2287-4925-a4f7-6c737faa15d5",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:49.304Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.025537120799223583,
+        "y": 0.18671885243168584
+      },
+      {
+        "x": 0.0421875203649203,
+        "y": 0.18671885243168584
+      },
+      {
+        "x": 0.0421875203649203,
+        "y": 0.2246529014022262
+      },
+      {
+        "x": 0.025537120799223583,
+        "y": 0.2246529014022262
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Cosine Similarity\": \"0.083\", \"Face Profile\": \"front\", \"Detection Conf\": \"69.34\"}",
+    "objectAttributes": {
+      "Cosine Similarity": "0.083",
+      "Face Profile": "front",
+      "Detection Conf": "69.34"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "f17e198f-a0b4-4d5f-b1a9-7bd5fe579983",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:49.247Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 131, \"crowdEstimate\": 154}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 131,
+      "crowdEstimate": 154
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "301b3e45-3b18-482f-be2e-b6e28c7a0d20",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:48.289Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.22343762318293253,
+        "y": 0.08819449036209671
+      },
+      {
+        "x": 0.24047864675521852,
+        "y": 0.08819449036209671
+      },
+      {
+        "x": 0.24047864675521852,
+        "y": 0.12673617822152597
+      },
+      {
+        "x": 0.22343762318293253,
+        "y": 0.12673617822152597
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"74.16\", \"Cosine Similarity\": \"0.063\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "74.16",
+      "Cosine Similarity": "0.063"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "7f8723e3-b5e7-4fd0-ab61-21481f184689",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:47.392Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.07187503576278687,
+        "y": 0.163368143858733
+      },
+      {
+        "x": 0.08737797339757283,
+        "y": 0.163368143858733
+      },
+      {
+        "x": 0.08737797339757283,
+        "y": 0.20173622060705115
+      },
+      {
+        "x": 0.07187503576278687,
+        "y": 0.20173622060705115
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"67.14\", \"Cosine Similarity\": \"0.088\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "67.14",
+      "Cosine Similarity": "0.088"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "4138cd2d-a40f-468c-869a-0ecb8ad4b0bc",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:46.051Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 131, \"crowdEstimate\": 147}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 131,
+      "crowdEstimate": 147
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "3a662371-8ad4-4219-8f55-efae4d7fd0d8",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:45.258Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.22377941906452178,
+        "y": 0.1776042549698441
+      },
+      {
+        "x": 0.24218763212362926,
+        "y": 0.1776042549698441
+      },
+      {
+        "x": 0.24218763212362926,
+        "y": 0.21614594282927335
+      },
+      {
+        "x": 0.22377941906452178,
+        "y": 0.21614594282927335
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"69.92\", \"Cosine Similarity\": \"-0.00\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "69.92",
+      "Cosine Similarity": "-0.00"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "5cda57df-be90-4309-8bc5-223ede57d231",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:42.956Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.739746465285619,
+        "y": 0.468403039155183
+      },
+      {
+        "x": 0.7786136726538341,
+        "y": 0.468403039155183
+      },
+      {
+        "x": 0.7786136726538341,
+        "y": 0.5517364148740416
+      },
+      {
+        "x": 0.739746465285619,
+        "y": 0.5517364148740416
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Detection Conf\": \"72.09\", \"Cosine Similarity\": \"0.158\", \"Face Profile\": \"side\"}",
+    "objectAttributes": {
+      "Detection Conf": "72.09",
+      "Cosine Similarity": "0.158",
+      "Face Profile": "side"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "fee19240-7259-4fe1-a249-fc4b5e067f9b",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:42.648Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.22290051281452178,
+        "y": 0.17708342163651078
+      },
+      {
+        "x": 0.24106458524862925,
+        "y": 0.17708342163651078
+      },
+      {
+        "x": 0.24106458524862925,
+        "y": 0.21484385949594004
+      },
+      {
+        "x": 0.22290051281452178,
+        "y": 0.21484385949594004
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"70.57\", \"Cosine Similarity\": \"-0.01\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "70.57",
+      "Cosine Similarity": "-0.01"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "b4e37910-44f8-42d5-92d6-d3b1c2ffa2bb",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:42.648Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 131, \"crowdEstimate\": 150}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 131,
+      "crowdEstimate": 150
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "c91a82cf-a4ed-413f-9c7e-99374b71201f",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:42.150Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.5103518009185791,
+        "y": 0.44027801796242044
+      },
+      {
+        "x": 0.570898707707723,
+        "y": 0.44027801796242044
+      },
+      {
+        "x": 0.570898707707723,
+        "y": 0.5925350471779153
+      },
+      {
+        "x": 0.5103518009185791,
+        "y": 0.5925350471779153
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"74.76\", \"Cosine Similarity\": \"0.066\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "74.76",
+      "Cosine Similarity": "0.066"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "54b4b3f9-5eeb-413e-99dc-213d2a846c4a",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8116258524165381,
+    "timeStamp": "2026-12-03T08:53:41.863Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.8360844214757284,
+        "y": 0.40590298264114943
+      },
+      {
+        "x": 0.8695317029953002,
+        "y": 0.40590298264114943
+      },
+      {
+        "x": 0.8695317029953002,
+        "y": 0.4811634416933413
+      },
+      {
+        "x": 0.8360844214757284,
+        "y": 0.4811634416933413
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Detection Conf\": \"74.16\", \"Cosine Similarity\": \"0.416\", \"Face Profile\": \"front\"}",
+    "objectAttributes": {
+      "Detection Conf": "74.16",
+      "Cosine Similarity": "0.416",
+      "Face Profile": "front"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "dda5b020-63c3-4ad6-b27e-376fa14e1ded",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:40.095Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "y": 0.2908855614838777,
+        "x": 0.7181644340356191
+      },
+      {
+        "y": 0.2908855614838777,
+        "x": 0.758496485153834
+      },
+      {
+        "y": 0.38645852760032373,
+        "x": 0.758496485153834
+      },
+      {
+        "x": 0.7181644340356191,
+        "y": 0.38645852760032373
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"78.26\", \"Cosine Similarity\": \"0.154\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "78.26",
+      "Cosine Similarity": "0.154"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "eee52168-c8d7-4c73-8b65-1fa899e10bff",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:39.476Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.23427746693293253,
+        "y": 0.1772570327476219
+      },
+      {
+        "x": 0.25102552175521853,
+        "y": 0.1772570327476219
+      },
+      {
+        "x": 0.25102552175521853,
+        "y": 0.21484385949594004
+      },
+      {
+        "x": 0.23427746693293253,
+        "y": 0.21484385949594004
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Detection Conf\": \"70.41\", \"Cosine Similarity\": \"0.034\", \"Face Profile\": \"front\"}",
+    "objectAttributes": {
+      "Detection Conf": "70.41",
+      "Cosine Similarity": "0.034",
+      "Face Profile": "front"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "861d9b33-075c-433d-ae69-9672c5a5881b",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:39.130Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 131, \"crowdEstimate\": 166}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 131,
+      "crowdEstimate": 166
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "f947b350-8dc4-40ba-8385-33762ebb4519",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:38.961Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.4647463361422221,
+        "y": 0.47256969875759547
+      },
+      {
+        "x": 0.51035182873408,
+        "y": 0.47256969875759547
+      },
+      {
+        "x": 0.51035182873408,
+        "y": 0.5868058663827401
+      },
+      {
+        "x": 0.4647463361422221,
+        "y": 0.5868058663827401
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"69.59\", \"Cosine Similarity\": \"0.049\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "69.59",
+      "Cosine Similarity": "0.049"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "29cc00d0-9500-4fc3-a6a1-075829f5b836",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.8973104723769855,
+    "timeStamp": "2026-12-03T08:53:37.990Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.9079106569290161,
+        "y": 0.28506959632590967
+      },
+      {
+        "x": 0.9369389931360881,
+        "y": 0.28506959632590967
+      },
+      {
+        "x": 0.9369389931360881,
+        "y": 0.3509550483138473
+      },
+      {
+        "x": 0.9079106569290161,
+        "y": 0.3509550483138473
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.69\", \"Cosine Similarity\": \"0.114\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.69",
+      "Cosine Similarity": "0.114"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "87401961-93e3-4457-96d4-a9573ca86c63",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.8921415736306679,
+    "timeStamp": "2026-12-03T08:53:37.460Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.7063480277856191,
+        "y": 0.338455037717466
+      },
+      {
+        "x": 0.7432132820288341,
+        "y": 0.338455037717466
+      },
+      {
+        "x": 0.7432132820288341,
+        "y": 0.42500021899188006
+      },
+      {
+        "x": 0.7063480277856191,
+        "y": 0.42500021899188006
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"75.05\", \"Cosine Similarity\": \"0.086\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "75.05",
+      "Cosine Similarity": "0.086"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "0be44e4d-f776-41ff-af7f-0c9d63d77716",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:36.608Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.8454105953375498,
+        "y": 0.2913196016241003
+      },
+      {
+        "x": 0.8688481072584788,
+        "y": 0.2913196016241003
+      },
+      {
+        "x": 0.8688481072584788,
+        "y": 0.3401043485712122
+      },
+      {
+        "x": 0.8454105953375498,
+        "y": 0.3401043485712122
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"67.57\", \"Cosine Similarity\": \"0.048\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "67.57",
+      "Cosine Similarity": "0.048"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "286d8713-0876-483c-bcc6-262babcc7342",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:36.075Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "y": 0.5120662406638816,
+        "x": 0.7495120922724406
+      },
+      {
+        "x": 0.7802738269170125,
+        "y": 0.5120662406638816
+      },
+      {
+        "x": 0.7802738269170125,
+        "y": 0.5729169633653429
+      },
+      {
+        "x": 0.7495120922724406,
+        "y": 0.5729169633653429
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"79.05\", \"Cosine Similarity\": \"0.098\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "79.05",
+      "Cosine Similarity": "0.098"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "e7fb8e40-9e13-49a2-8704-5ec25d03e78d",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:35.989Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 166}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 166
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "c2683979-2e60-47c0-b70d-cc480a0e7d22",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:35.772Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.2306641846895218,
+        "y": 0.17708342163651078
+      },
+      {
+        "x": 0.24812024931112925,
+        "y": 0.17708342163651078
+      },
+      {
+        "y": 0.21657997060705114,
+        "x": 0.24812024931112925
+      },
+      {
+        "x": 0.2306641846895218,
+        "y": 0.21657997060705114
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"64.86\", \"Cosine Similarity\": \"-0.02\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "64.86",
+      "Cosine Similarity": "-0.02"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "2e22f1a5-8f03-4785-9d10-cc3bf0efe241",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.8960507994438843,
+    "timeStamp": "2026-12-03T08:53:34.384Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.9083012839158376,
+        "y": 0.21597232288784451
+      },
+      {
+        "x": 0.9294438739617665,
+        "y": 0.21597232288784451
+      },
+      {
+        "x": 0.9294438739617665,
+        "y": 0.2658855420571786
+      },
+      {
+        "x": 0.9083012839158376,
+        "y": 0.2658855420571786
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"73.86\", \"Cosine Similarity\": \"0.057\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "73.86",
+      "Cosine Similarity": "0.057"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "699444a1-b400-43e7-8d6f-370bdbfaaa0a",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:33.857Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.5583499193191528,
+        "y": 0.4125002048633717
+      },
+      {
+        "x": 0.5902347008387248,
+        "y": 0.4125002048633717
+      },
+      {
+        "x": 0.5902347008387248,
+        "y": 0.498611358360008
+      },
+      {
+        "x": 0.5583499193191528,
+        "y": 0.498611358360008
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"64.77\", \"Cosine Similarity\": \"0.003\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "64.77",
+      "Cosine Similarity": "0.003"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "84ff28a9-c994-4359-8516-eaa51858ae62",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:33.227Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.8309574703375499,
+        "y": 0.24027790670041685
+      },
+      {
+        "x": 0.8545902947584788,
+        "y": 0.24027790670041685
+      },
+      {
+        "x": 0.8545902947584788,
+        "y": 0.287066125869751
+      },
+      {
+        "x": 0.8309574703375499,
+        "y": 0.287066125869751
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"71.14\", \"Cosine Similarity\": \"0.149\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "71.14",
+      "Cosine Similarity": "0.149"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "9f9396d4-8815-4efe-a845-c0c28b2932ba",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:32.914Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.7791019380092621,
+        "y": 0.5005645027867069
+      },
+      {
+        "x": 0.801172262430191,
+        "y": 0.5005645027867069
+      },
+      {
+        "x": 0.801172262430191,
+        "y": 0.5590280762425175
+      },
+      {
+        "x": 0.7791019380092621,
+        "y": 0.5590280762425175
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"65.04\", \"Cosine Similarity\": \"0.067\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "65.04",
+      "Cosine Similarity": "0.067"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "8ebfe5ff-1618-413d-bdd2-5ccfd2013817",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:32.634Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 146}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 146
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "1e85ce02-2214-4cfb-8a2c-168890413d32",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:32.598Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.23330090343952178,
+        "y": 0.17656258830317745
+      },
+      {
+        "x": 0.25102552274862927,
+        "y": 0.17656258830317745
+      },
+      {
+        "x": 0.25102552274862927,
+        "y": 0.21692719282927336
+      },
+      {
+        "y": 0.21692719282927336,
+        "x": 0.23330090343952178
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"70.00\", \"Cosine Similarity\": \"-0.00\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "70.00",
+      "Cosine Similarity": "-0.00"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "a1563b0f-2887-4191-a369-eab5f0c312a2",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9886832980505139,
+    "timeStamp": "2026-12-03T08:53:32.079Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.5853518734375636,
+        "y": 0.6006947658680103
+      },
+      {
+        "x": 0.612793293595314,
+        "y": 0.6006947658680103
+      },
+      {
+        "x": 0.612793293595314,
+        "y": 0.6690975789670591
+      },
+      {
+        "y": 0.6690975789670591,
+        "x": 0.5853518734375636
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"side\", \"Detection Conf\": \"68.84\", \"Cosine Similarity\": \"0.111\"}",
+    "objectAttributes": {
+      "Face Profile": "side",
+      "Detection Conf": "68.84",
+      "Cosine Similarity": "0.111"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "2380fa0f-1b2a-4f70-b29a-adf6ce32d75e",
+    "eventType": "Facial Recognition",
+    "priority": "P4",
+    "eventScore": 0.9072577072678248,
+    "timeStamp": "2026-12-03T08:53:31.001Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Not enrolled",
+    "objectCoords": [
+      {
+        "x": 0.8958012203375498,
+        "y": 0.20399315622117783
+      },
+      {
+        "x": 0.9179203728834788,
+        "y": 0.20399315622117783
+      },
+      {
+        "x": 0.9179203728834788,
+        "y": 0.25256088927940085
+      },
+      {
+        "x": 0.8958012203375498,
+        "y": 0.25256088927940085
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Cosine Similarity\": \"0.114\", \"Face Profile\": \"front\", \"Detection Conf\": \"73.71\"}",
+    "objectAttributes": {
+      "Cosine Similarity": "0.114",
+      "Face Profile": "front",
+      "Detection Conf": "73.71"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "4875594b-968b-432f-9d0c-62fcf0bb99fd",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:29.243Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 141}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 141
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "0819e695-4f97-4f55-9a20-433d0532ff25",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:25.871Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Average Crowd Count\": 129, \"crowdEstimate\": 136, \"Region Name\": \"region1\"}",
+    "objectAttributes": {
+      "Average Crowd Count": 129,
+      "crowdEstimate": 136,
+      "Region Name": "region1"
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "26c1395b-44ba-44cd-b454-50c7370f1021",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:22.516Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 127}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 127
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "5b65f252-4527-41b1-b195-a7b5794c9ab9",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:19.252Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 121}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 121
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "7c841302-cd21-4a0c-98d2-8237ec59ce6f",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:15.884Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 126}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 126
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "2bf61d4b-24fa-484a-aa33-dc43b985f1ba",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:12.505Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 120}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 120
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "94fe8304-4201-4a11-bf91-44a1d1f587ea",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:09.345Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 121}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 121
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "2b8585c1-f8c5-4c64-b122-41940c30f807",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:05.682Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 132}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 132
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "454ad561-cd34-4a42-bf7c-bcde8b775dbd",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:53:02.713Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Average Crowd Count\": 130, \"crowdEstimate\": 143, \"Region Name\": \"region1\"}",
+    "objectAttributes": {
+      "Average Crowd Count": 130,
+      "crowdEstimate": 143,
+      "Region Name": "region1"
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "cd7f6c00-5534-4c47-995d-46951cb18f6b",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:58.956Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 139}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 139
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "5aca559b-a09c-4722-a705-9d1cf59a23f1",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:55.531Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 145}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 145
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "676c358d-7015-45fb-b17d-510384d48165",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:52.064Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 146}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 146
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "a153920d-9162-415d-bec8-91e8ac999430",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:48.723Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Average Crowd Count\": 129, \"crowdEstimate\": 150, \"Region Name\": \"region1\"}",
+    "objectAttributes": {
+      "Average Crowd Count": 129,
+      "crowdEstimate": 150,
+      "Region Name": "region1"
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "3a3d085e-a04e-4509-ad2e-002dc254e997",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:45.410Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 148}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 148
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "e3cac685-6de3-4f8f-bd4f-74b389c870a8",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:42.054Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 132}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 132
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "fc719928-9bc9-4bc1-9cee-e2fbc47bed6a",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:38.699Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 146}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 146
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "cb160ef8-9c04-4fec-814e-2bbe9fb23245",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:35.383Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 122}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 122
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "33dcc1fe-a598-4f55-bebf-c277795e050a",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:32.000Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 137}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 137
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "e2e981d8-2bd1-46f9-b9bd-141da4a93707",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:28.731Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 129, \"crowdEstimate\": 128}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 129,
+      "crowdEstimate": 128
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "e4ab499a-4661-47b9-a876-eeffa2df5b6c",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:25.332Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 113}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 113
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "5ce0b57e-038c-42e1-b7e9-4e6aa78a23a0",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:22.007Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 125}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 125
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "02348cdc-97b0-4efe-b8f0-7de1e6bd8faf",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:18.719Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 134}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 134
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "aa6a487e-f01e-445e-9332-30487cce0184",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:15.366Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 127}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 127
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "d46ede07-f3b2-4d1a-bdbf-550212cf97fe",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:12.021Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 126}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 126
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "834c4090-a093-496e-b946-543d970f77b6",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:08.647Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 125}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 125
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "152beef5-cdec-4d74-84a9-8963a8da074f",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:05.321Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 130, \"crowdEstimate\": 134}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 130,
+      "crowdEstimate": 134
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "5693d883-39bf-4b35-b147-e8be3f158d6f",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-03T08:52:02.016Z",
+    "cameraId": "cc11df20-90fb-4db7-80e1-17700c84bb65",
+    "camName": "Crowd-rtsp",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"crowdEstimate\": 144, \"Region Name\": \"region1\", \"Average Crowd Count\": 130}",
+    "objectAttributes": {
+      "crowdEstimate": 144,
+      "Region Name": "region1",
+      "Average Crowd Count": 130
+    },
+    "lat": 23.034038610362913,
+    "lng": 72.56538391113283,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "9c2bded8-0843-48a0-b801-22da494510bd",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8554661837194815,
+    "timeStamp": "2026-12-03T08:47:19.517Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.2003907283147176,
+        "y": 0.2166667902911151
+      },
+      {
+        "y": 0.2166667902911151,
+        "x": 0.23154308795928955
+      },
+      {
+        "x": 0.23154308795928955,
+        "y": 0.28541682561238607
+      },
+      {
+        "x": 0.2003907283147176,
+        "y": 0.28541682561238607
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Detection Conf\": \"81.52\", \"Cosine Similarity\": \"0.496\", \"Face Profile\": \"front\"}",
+    "objectAttributes": {
+      "Detection Conf": "81.52",
+      "Cosine Similarity": "0.496",
+      "Face Profile": "front"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "ea17bbaf-0b29-477a-a98d-76534b884312",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8785105718530435,
+    "timeStamp": "2026-12-03T08:47:19.052Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.2498048226038615,
+        "y": 0.20520842870076497
+      },
+      {
+        "x": 0.2807618697484334,
+        "y": 0.20520842870076497
+      },
+      {
+        "y": 0.27048624179981373,
+        "x": 0.2807618697484334
+      },
+      {
+        "x": 0.2498048226038615,
+        "y": 0.27048624179981373
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.56\", \"Cosine Similarity\": \"0.557\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.56",
+      "Cosine Similarity": "0.557"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "49180276-83ea-41b2-9786-effdf411db1b",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8700555121056952,
+    "timeStamp": "2026-12-03T08:47:15.924Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "y": 0.18125009713349519,
+        "x": 0.26806655824184417
+      },
+      {
+        "x": 0.2946290721495946,
+        "y": 0.18125009713349519
+      },
+      {
+        "x": 0.2946290721495946,
+        "y": 0.2395834622559724
+      },
+      {
+        "x": 0.26806655824184417,
+        "y": 0.2395834622559724
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.56\", \"Cosine Similarity\": \"0.533\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.56",
+      "Cosine Similarity": "0.533"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "faf4a614-2610-46b2-b10c-366bc5e1569c",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8607265897520385,
+    "timeStamp": "2026-12-03T08:47:13.489Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.3169923394918442,
+        "y": 0.16805564032660592
+      },
+      {
+        "x": 0.34365250964959465,
+        "y": 0.16805564032660592
+      },
+      {
+        "x": 0.34365250964959465,
+        "y": 0.22552094636140047
+      },
+      {
+        "x": 0.3169923394918442,
+        "y": 0.22552094636140047
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Detection Conf\": \"78.39\", \"Cosine Similarity\": \"0.509\", \"Face Profile\": \"front\"}",
+    "objectAttributes": {
+      "Detection Conf": "78.39",
+      "Cosine Similarity": "0.509",
+      "Face Profile": "front"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "41539473-a7cf-4a6e-aca8-c00b680cd758",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8586593579321617,
+    "timeStamp": "2026-12-03T08:47:02.805Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.7957035601139069,
+        "y": 0.42734397958826137
+      },
+      {
+        "x": 0.8363285799821217,
+        "y": 0.42734397958826137
+      },
+      {
+        "x": 0.8363285799821217,
+        "y": 0.515972501260263
+      },
+      {
+        "y": 0.515972501260263,
+        "x": 0.7957035601139069
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Cosine Similarity\": \"0.504\", \"Face Profile\": \"front\", \"Detection Conf\": \"79.69\"}",
+    "objectAttributes": {
+      "Cosine Similarity": "0.504",
+      "Face Profile": "front",
+      "Detection Conf": "79.69"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "20cd6111-e8bd-4c7b-a594-057c97eaf0dd",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8120603920152654,
+    "timeStamp": "2026-12-03T08:46:51.256Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "y": 0.2625001271565755,
+        "x": 0.8812504390875499
+      },
+      {
+        "x": 0.9046391228834788,
+        "y": 0.2625001271565755
+      },
+      {
+        "x": 0.9046391228834788,
+        "y": 0.3140626554135923
+      },
+      {
+        "x": 0.8812504390875499,
+        "y": 0.3140626554135923
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"77.72\", \"Cosine Similarity\": \"0.417\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "77.72",
+      "Cosine Similarity": "0.417"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "f940d7ae-0355-4646-93f4-b8157b15c7a0",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8116258524165381,
+    "timeStamp": "2026-12-03T08:46:12.096Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.8360844214757284,
+        "y": 0.40590298264114943
+      },
+      {
+        "y": 0.40590298264114943,
+        "x": 0.8695317029953002
+      },
+      {
+        "x": 0.8695317029953002,
+        "y": 0.4811634416933413
+      },
+      {
+        "x": 0.8360844214757284,
+        "y": 0.4811634416933413
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"74.16\", \"Cosine Similarity\": \"0.416\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "74.16",
+      "Cosine Similarity": "0.416"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "1505269e-b452-49a4-a500-078f2c5ba34e",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8554661837194815,
+    "timeStamp": "2026-12-03T08:39:43.823Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.2003907283147176,
+        "y": 0.2166667902911151
+      },
+      {
+        "x": 0.23154308795928955,
+        "y": 0.2166667902911151
+      },
+      {
+        "x": 0.23154308795928955,
+        "y": 0.28541682561238607
+      },
+      {
+        "x": 0.2003907283147176,
+        "y": 0.28541682561238607
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"81.52\", \"Cosine Similarity\": \"0.496\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "81.52",
+      "Cosine Similarity": "0.496"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "9a17b245-160a-4d9f-80e1-2a5a15223f38",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8785105718530435,
+    "timeStamp": "2026-12-03T08:39:43.382Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.2498048226038615,
+        "y": 0.20520842870076497
+      },
+      {
+        "y": 0.20520842870076497,
+        "x": 0.2807618697484334
+      },
+      {
+        "x": 0.2807618697484334,
+        "y": 0.27048624179981373
+      },
+      {
+        "x": 0.2498048226038615,
+        "y": 0.27048624179981373
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.56\", \"Cosine Similarity\": \"0.557\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.56",
+      "Cosine Similarity": "0.557"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "4b134fe0-5a8c-4334-bab2-d1a8077aaba4",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8700555121056952,
+    "timeStamp": "2026-12-03T08:39:40.449Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.26806655824184417,
+        "y": 0.18125009713349519
+      },
+      {
+        "x": 0.2946290721495946,
+        "y": 0.18125009713349519
+      },
+      {
+        "x": 0.2946290721495946,
+        "y": 0.2395834622559724
+      },
+      {
+        "x": 0.26806655824184417,
+        "y": 0.2395834622559724
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.56\", \"Cosine Similarity\": \"0.533\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.56",
+      "Cosine Similarity": "0.533"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "51e3263e-ff95-46c2-ba89-144b5db4cc56",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8607265897520385,
+    "timeStamp": "2026-12-03T08:39:38.372Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.3169923394918442,
+        "y": 0.16805564032660592
+      },
+      {
+        "x": 0.34365250964959465,
+        "y": 0.16805564032660592
+      },
+      {
+        "x": 0.34365250964959465,
+        "y": 0.22552094636140047
+      },
+      {
+        "y": 0.22552094636140047,
+        "x": 0.3169923394918442
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Detection Conf\": \"78.39\", \"Cosine Similarity\": \"0.509\", \"Face Profile\": \"front\"}",
+    "objectAttributes": {
+      "Detection Conf": "78.39",
+      "Cosine Similarity": "0.509",
+      "Face Profile": "front"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "227298a6-e0cf-48e5-9a56-8ff1c8bd898f",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8586593579321617,
+    "timeStamp": "2026-12-03T08:39:27.132Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "y": 0.42734397958826137,
+        "x": 0.7957035601139069
+      },
+      {
+        "x": 0.8363285799821217,
+        "y": 0.42734397958826137
+      },
+      {
+        "x": 0.8363285799821217,
+        "y": 0.515972501260263
+      },
+      {
+        "x": 0.7957035601139069,
+        "y": 0.515972501260263
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"79.69\", \"Cosine Similarity\": \"0.504\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "79.69",
+      "Cosine Similarity": "0.504"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "8e6b84a3-56f1-4a9c-a26c-37d7d8196336",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8120603920152654,
+    "timeStamp": "2026-12-03T08:39:15.370Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "x": 0.8812504390875499,
+        "y": 0.2625001271565755
+      },
+      {
+        "x": 0.9046391228834788,
+        "y": 0.2625001271565755
+      },
+      {
+        "x": 0.9046391228834788,
+        "y": 0.3140626554135923
+      },
+      {
+        "x": 0.8812504390875499,
+        "y": 0.3140626554135923
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"77.72\", \"Cosine Similarity\": \"0.417\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "77.72",
+      "Cosine Similarity": "0.417"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "b3c880aa-f887-4c3f-ba55-3336ba023eba",
+    "eventType": "Facial Recognition",
+    "priority": "P1",
+    "eventScore": 0.8116258524165381,
+    "timeStamp": "2026-12-03T08:38:36.602Z",
+    "cameraId": "0cddadfd-5174-4913-a67d-ac1f860d37bf",
+    "camName": "FR-TEST",
+    "objectLabel": "Watch-list match",
+    "objectCoords": [
+      {
+        "y": 0.40590298264114943,
+        "x": 0.8360844214757284
+      },
+      {
+        "x": 0.8695317029953002,
+        "y": 0.40590298264114943
+      },
+      {
+        "x": 0.8695317029953002,
+        "y": 0.4811634416933413
+      },
+      {
+        "x": 0.8360844214757284,
+        "y": 0.4811634416933413
+      }
+    ],
+    "taskLabel": "Facial Recognition",
+    "description": "{\"Face Profile\": \"front\", \"Detection Conf\": \"74.16\", \"Cosine Similarity\": \"0.416\"}",
+    "objectAttributes": {
+      "Face Profile": "front",
+      "Detection Conf": "74.16",
+      "Cosine Similarity": "0.416"
+    },
+    "lat": 23.126944,
+    "lng": 72.54969,
+    "location": "test_group",
+    "objectType": "person"
+  },
+  {
+    "alertId": "74dd0f96-f569-41e1-a443-dac5c4c473c5",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:15.611Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 166, \"crowdEstimate\": 171}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 166,
+      "crowdEstimate": 171
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "a045cdf5-c884-46bf-979f-011423b10553",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:14.560Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 166, \"crowdEstimate\": 171}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 166,
+      "crowdEstimate": 171
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "d5ab645a-9f45-4e8a-827d-5be714a53a41",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:13.520Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 166, \"crowdEstimate\": 160}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 166,
+      "crowdEstimate": 160
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "27402526-2323-441a-b099-b66af41e560f",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:12.464Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 166, \"crowdEstimate\": 179}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 166,
+      "crowdEstimate": 179
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "9991093c-3804-407b-8ac2-51f7881324be",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:11.400Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 165, \"crowdEstimate\": 173}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 165,
+      "crowdEstimate": 173
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "fbc4a6c0-bc31-4cd4-9e5d-51d18bd4178a",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:10.343Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 165, \"crowdEstimate\": 175}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 165,
+      "crowdEstimate": 175
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "66075cfa-2f5e-4a7e-bff1-7b973923a621",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:09.329Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 165, \"crowdEstimate\": 174}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 165,
+      "crowdEstimate": 174
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "85254d92-fffa-47eb-a7ed-a713a5b430b4",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:08.311Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 165, \"crowdEstimate\": 179}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 165,
+      "crowdEstimate": 179
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "8eb2d5c3-2a4c-4066-9bdd-c33eaa2d9376",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:07.286Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"crowdEstimate\": 178, \"Region Name\": \"region1\", \"Average Crowd Count\": 165}",
+    "objectAttributes": {
+      "crowdEstimate": 178,
+      "Region Name": "region1",
+      "Average Crowd Count": 165
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  },
+  {
+    "alertId": "9465e6c0-0bb7-4dbc-958f-efa1cf145e22",
+    "eventType": "Crowd Estimation",
+    "priority": "P4",
+    "eventScore": 0,
+    "timeStamp": "2026-12-02T08:30:06.137Z",
+    "cameraId": "7fdc2d1d-73ea-4fbd-9c2a-029a6fb396b3",
+    "camName": "Crowd-Test",
+    "objectLabel": "NORMAL : region1",
+    "objectCoords": [],
+    "taskLabel": "Crowd Estimation",
+    "description": "{\"Region Name\": \"region1\", \"Average Crowd Count\": 165, \"crowdEstimate\": 174}",
+    "objectAttributes": {
+      "Region Name": "region1",
+      "Average Crowd Count": 165,
+      "crowdEstimate": 174
+    },
+    "lat": 23.100879067094276,
+    "lng": 72.54008531570436,
+    "location": "test_group",
+    "objectType": "Crowd Estimation"
+  }
+]

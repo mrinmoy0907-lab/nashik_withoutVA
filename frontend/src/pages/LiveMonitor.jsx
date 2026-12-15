@@ -14,13 +14,13 @@ const circle = (lon, lat, r, n = 40) => ({ type: 'Feature', properties: {}, geom
 const dist = (a, b) => { const k = Math.cos((a[1] * Math.PI) / 180); return Math.hypot((a[0] - b[0]) * 111320 * k, (a[1] - b[1]) * 110540) }
 
 const TEAM_COLOR = { available: '#4dabf7', busy: '#f39c12', dispatched: '#f39c12' }
-const LAYERS = [['heat', 'Heatmap (measured)'], ['est', 'Estimated density – whole area'], ['people', 'People detected (live video)'], ['zones', 'Zone colours'], ['cams', 'Cameras'], ['cones', 'View cones'], ['gates', 'Gates & holding'],
+const LAYERS = [['heat', 'Crowd heatmap (model)'], ['zones', 'Zone colours'], ['cams', 'Camera locations'], ['cones', 'View cones'], ['gates', 'Gates & holding'],
   ['teams', 'Teams & vehicles'], ['fac', 'Facilities'], ['vms', 'VMS / PA'], ['alerts', 'Alert pins'], ['proc', 'Processions & closures'], ['tiers', 'Ghat steps & water line'], ['trip', 'Gate tripwires'], ['mon', 'Monitored areas (P-09)']]
 
 export default function LiveMonitor() {
   const { state, layers: L } = useLive()
   const [aoi, setAoi] = useState('AOI-1')
-  const [show, setShow] = useState({ heat: true, est: true, people: true, zones: true, cams: true, cones: false, gates: true, teams: true, fac: true, vms: false, alerts: true, proc: true, tiers: true, trip: false, mon: false })
+  const [show, setShow] = useState({ heat: true, zones: true, cams: true, cones: false, gates: true, teams: true, fac: true, vms: false, alerts: true, proc: true, tiers: true, trip: false, mon: false })
   const [sel, setSel] = useState(null)
   const [zoneSel, setZoneSel] = useState('Z-RK')
   const [fly, setFly] = useState(null)
@@ -80,7 +80,7 @@ export default function LiveMonitor() {
     const out = baseLayers(L, { network: true })
     const zl = zonesLive(L, state)
     if (show.zones) out.push({ id: 'zfill', type: 'fill', data: zl, paint: zoneFill(0.22), onClick: (f) => setZoneSel(f.properties.id),
-      tooltip: (p) => `<b>${p.name}</b><br>${p.d} p/m² · <b>${p.cls}</b>${p.lc ? ' · <i>low confidence</i>' : ''}<br>≈${p.c} people · coverage ${p.cov}% · trend ${p.tr}%${p.use != null ? ` · capacity used ${p.use}%` : ''}`
+      tooltip: (p) => `<b>${p.name}</b><br>${p.d} p/m² · <b>${p.cls}</b>${p.lc ? ' · <i>low confidence</i>' : ''}<br>≈${p.c} people · trend ${p.tr}%${p.use != null ? ` · capacity used ${p.use}%` : ''}`
         + (p.ed != null ? `<br><span style="opacity:.8">Whole zone (${p.em}% measured, rest estimated): ${p.ed} p/m² · ≈${p.ep} people · confidence ${Math.round(p.ec * 100)}%${p.eo ? ' · <b>no camera – estimate only</b>' : ''}</span>` : '') })
     if (show.zones) out.push({ id: 'zlc', type: 'line', data: zl, filter: ['==', ['get', 'lc'], true], paint: { 'line-color': '#bdc3c7', 'line-width': 2.5, 'line-dasharray': [0.6, 1.2] } })
     out.push({ id: 'zline', type: 'line', data: zl, paint: { 'line-color': ['match', ['get', 'cls'], 'Normal', CLS_COLOR.Normal, 'Moderate', CLS_COLOR.Moderate, 'High', CLS_COLOR.High, 'Critical', CLS_COLOR.Critical, '#7f8c8d'], 'line-width': ['case', ['in', ['get', 'id'], ['literal', hl?.zones || []]], 4, 1.6] } })
@@ -91,11 +91,7 @@ export default function LiveMonitor() {
         tooltip: (p) => `Step tier ${p.tier} · ${p.elevation_m} m${sub.includes(p.id) ? ' · <b>submerged</b>' : dng.includes(p.id) ? ' · <b>danger strip</b>' : ''}<br>gauge ${state.water?.level_m} m` })
     }
     if (show.mon && L.monitored) out.push({ id: 'mon', type: 'fill', data: L.monitored, paint: { 'fill-color': '#2ecc71', 'fill-opacity': 0.12, 'fill-outline-color': '#2ecc71' }, tooltip: (p) => `Monitored area ${p.id}` })
-    if (show.est) out.push({ id: 'heatest', type: 'heatmap', data: heatEstData(state.heat_est), paint: heatPaintEst })
     if (show.heat) out.push({ id: 'heat', type: 'heatmap', data: heatData(state.heat), paint: heatPaint })
-    if (show.people && state.people?.length) out.push({ id: 'people', type: 'circle', data: fc(state.people.map(([lon, lat]) => pt(lon, lat))),
-      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 1.5, 19, 4], 'circle-color': '#ffffff', 'circle-stroke-color': '#0b1424', 'circle-stroke-width': 1 },
-      tooltip: () => 'Person detected in live video (foot point projected with the camera calibration)' })
     if (show.proc) {
       out.push({ id: 'closures', type: 'line', data: L.network, filter: ['in', ['get', 'id'], ['literal', state.closures]], paint: { 'line-color': '#ff4d6d', 'line-width': 4, 'line-opacity': 0.8 },
         tooltip: () => 'Closed (procession / corridor)' })
@@ -120,7 +116,7 @@ export default function LiveMonitor() {
       out.push({ id: 'pa', type: 'circle', data: L.pa, paint: { 'circle-radius': 3.5, 'circle-color': '#00d2d3' }, tooltip: (p) => `<b>${p.id}</b> ${p.db_1m} dB@1m` })
     }
     if (show.cams) out.push({ id: 'cams', type: 'circle', data: camFC, paint: { 'circle-radius': ['case', ['get', 'hl'], 8, 3.5], 'circle-color': ['case', ['get', 'off'], '#7f8c8d', ['get', 'hl'], '#00e5ff', '#e6edf7'], 'circle-stroke-color': '#0b1424', 'circle-stroke-width': 1 },
-      tooltip: (p) => `<b>${p.id}</b> ${p.off ? '(offline)' : ''}${p.live_source === 'video' ? ' · <b>live video</b>' : ''}<br><img src="${p.live_source === 'video' ? `/api/video/frame/${p.id}.jpg?token=${encodeURIComponent(auth.token)}&t=${state.tsec}` : `/api/cameras/${p.id}/snapshot.svg?t=${state.tsec}`}" width="260"/>` })
+      tooltip: (p) => `<b>${p.id}</b> ${p.name || ''}<br><span style="opacity:.8">Camera location</span>` })
     if (show.teams) out.push({ id: 'teams', type: 'circle', data: dyn.teams, paint: { 'circle-radius': ['case', ['==', ['get', 'kind'], 'vehicle'], 7, 5], 'circle-color': ['match', ['get', 'status'], 'available', '#4dabf7', '#f39c12'], 'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'vehicle'], '#ff2d55', '#fff'], 'circle-stroke-width': 2 },
       tooltip: (p) => `<b>${p.id}</b> ${p.type}<br>${p.status}${p.manual ? ' · on phone' : ''}` })
     if (show.alerts) out.push({ id: 'apins', type: 'circle', data: dyn.alerts, paint: { 'circle-radius': 9, 'circle-color': ['match', ['get', 'severity'], 'Critical', SEV_COLOR.Critical, 'High', SEV_COLOR.High, 'Medium', SEV_COLOR.Medium, SEV_COLOR.Low], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-opacity': 0.92 },
@@ -169,7 +165,6 @@ export default function LiveMonitor() {
             <b style={{ fontSize: 11 }}>Density (p/m², sample bands)</b>
             {Object.entries(CLS_COLOR).map(([k, c]) => <div className="item" key={k}><span className="sw" style={{ background: c }} />{k}</div>)}
             <div className="item"><span className="sw" style={{ background: '#7f8c8d' }} />Stale / no data</div>
-            <div className="item"><span className="sw lc" style={{ border: '1px dashed #bdc3c7' }} />Low confidence (coverage &lt; floor)</div>
             {show.tiers && <><div className="item"><span className="sw" style={{ background: '#2f7fb3' }} />Submerged step (gauge {state.water?.level_m} m)</div><div className="item"><span className="sw" style={{ background: '#c0392b' }} />Danger strip at water line</div></>}
           </div>
           {measure && <div className="map-overlay tr" style={{ right: 50, top: 50 }}>{measure.length < 2 ? 'Click points on the map' : `${Math.round(measure.slice(1).reduce((s, c, i) => s + dist(measure[i], c), 0))} m`} <button className="sm ghost" onClick={() => setMeasure([])}>reset</button></div>}
@@ -191,7 +186,7 @@ export default function LiveMonitor() {
           </Card>
           <Card title={zName(zoneSel)} right={z && <><Badge v={z.st ? 'Stale' : z.cls} /><span className="muted">{z.d} p/m²</span></>}>
             {z && <div className="row" style={{ fontSize: 12.5, marginBottom: 4 }}>
-              <span>≈{z.c.toLocaleString('en-IN')} people</span><span>trend {z.tr > 0 ? '+' : ''}{z.tr}%</span><span>coverage {z.cov}%</span><span>risk {z.r}</span>
+              <span>≈{z.c.toLocaleString('en-IN')} people</span><span>trend {z.tr > 0 ? '+' : ''}{z.tr}%</span><span>risk {z.r}</span>
               {z.fc > 0.5 && <Badge v="High">counter-flow {z.fc}</Badge>}
               {z.lc && <Badge v="LowConf" title="Monitored coverage below the floor – value is indicative">low confidence</Badge>}
               {z.use != null && <span>capacity used {z.use}%</span>}
@@ -227,7 +222,7 @@ export default function LiveMonitor() {
       {sel && <AlertDrawer id={sel} onClose={() => setSel(null)} onAsk={(a) => { setShowAi(true); setAi({ key: a.id + Date.now(), question: a.zone_id ? `How crowded is ${zName(a.zone_id)} now?` : a.title, context: { zone_id: a.zone_id, camera_id: a.camera_id } }) }} />}
       {showAi && (
         <div className="drawer" style={{ width: 'min(460px, 100vw)', zIndex: 45 }}>
-          <div className="dh"><b>AI assistant</b><span className="muted" style={{ fontSize: 12 }}>camera-integrated, with proof</span><button className="sm right" aria-label="Close" onClick={() => setShowAi(false)}><Icon name="close" size={14} /></button></div>
+          <div className="dh"><b>AI assistant</b><span className="muted" style={{ fontSize: 12 }}>answers from the live twin</span><button className="sm right" aria-label="Close" onClick={() => setShowAi(false)}><Icon name="close" size={14} /></button></div>
           <div className="db" style={{ flex: 1 }}><Assistant compact initial={ai} onHighlight={(h) => { setHl(h); if (h.cameras?.length) { const c = L.cameras.features.find((f) => f.properties.id === h.cameras[0]); c && setFly({ center: c.geometry.coordinates, zoom: 18, k: Date.now() }) } }} /></div>
         </div>
       )}

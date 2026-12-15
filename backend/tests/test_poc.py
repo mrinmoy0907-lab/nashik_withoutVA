@@ -66,17 +66,19 @@ def test_m2_junction_playbook(client, H, engine):
     client.post("/api/poc/m2/stop", headers=h)
 
 
-def test_registers_and_counts(client, H):
+def test_registers_and_va_sample(client, H):
     h = H("operator")
     r = client.get("/api/poc/registers", headers=h).json()
     assert len(r["assumptions"]) > 40 and r["synthetic"] and r["models"]
     assert all(a["basis"] for a in r["assumptions"])
-    c = client.get("/api/poc/counts", headers=h).json()
-    assert c["rows"]
-    assert c["mape"]["day_after"] < c["mape"]["day_before"]
-    cid = c["rows"][0]["camera_id"]
-    c2 = client.post("/api/poc/counts", json={"camera_id": cid, "hand": 123}, headers=h).json()
-    assert next(x for x in c2["rows"] if x["camera_id"] == cid)["hand"] == 123
+    assert not any(m["id"] in ("MC-5", "MC-7") for m in r["models"])           # no video analytics / walkers in this edition
+    assert client.get("/api/poc/counts", headers=h).status_code in (404, 405)
+    v = client.get("/api/va/sample", headers=h).json()
+    assert v["total"] == 100 and v["by_type"] == {"Facial Recognition": 50, "Crowd Estimation": 50}
+    assert v["faces"]["watchlist"] == 15 and v["faces"]["not_enrolled"] == 35 and len(v["crowd"]) == 2
+    import json
+    txt = json.dumps(v).lower()
+    assert "164.52" not in txt and "yagnesh" not in txt and "pravar" not in txt and "camuri" not in txt     # no names, no addresses
     e = client.get("/api/poc/explainer.html", headers=h)
     assert e.status_code in (200, 404)
 

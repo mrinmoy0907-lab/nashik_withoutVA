@@ -61,7 +61,7 @@ echo.
 echo == Kumbh Digital Twin is starting on http://localhost:%PORT%  ^(keep this window open; Ctrl+C to stop^)
 echo    Login: operator / kumbh123  ^(other users in README^). The top bar shows REAL MAP BASE for the OSM-based twin.
 echo    First start builds the twin on the real map ^(about 1 minute^) - wait for "Application startup complete".
-REM ---- data: the department folder D:\kubegis is read as it is (videos, camera lists, SHP / KMZ / KML, Excel);
+REM ---- data: the department folder D:\kubegis is read as it is (camera lists, SHP / KMZ / KML, Excel);
 REM      set KDT_INBOX to use another folder. Without D:\kubegis the portal's own kumbh_data folder is used.
 if not defined KDT_INBOX if exist "D:\kubegis\" set "KDT_INBOX=D:\kubegis"
 if not defined KDT_INBOX set "KDT_INBOX=%~dp0kumbh_data"

@@ -3,7 +3,10 @@
 A working, open-source digital-twin portal for the **Nashik–Trimbakeshwar Simhastha Kumbh 2027** PoC, built from the
 *Functional & Non-Functional Requirements (FRS/NFR)* and the *10-day Quick-Build plan*.
 
-> Cameras and feeds → placed on the map → turned into density, risk and forecasts → rules raise alerts → each alert becomes a
+> **Edition without video analytics.** Crowd density comes from the twin's models; video-analytics alerts are shown
+> from a fixed sample file only (see *Video analytics in this edition*).
+
+> Feeds and models → placed on the map → turned into density, risk and forecasts → rules raise alerts → each alert becomes a
 > task for a named team → the system confirms the area is back to normal → everything is logged for replay.
 
 It covers **AOI-1 Ramkund / Godavari ghats** and **AOI-2 Trimbakeshwar–Kushavarta**. It implements all 9 shared processes (P-01…P-09),
@@ -69,13 +72,12 @@ The OTP for 2FA logins is "sent" to the message outbox (SIM SMS) and shown on sc
 
 ## Real data: just drop it in the data folders
 
-Put map layers (KML / KMZ / Shapefile / GeoJSON / GeoPackage), camera lists (Excel / CSV with latitude / longitude), CCTV videos and VA counts into the sub-folders of `kumbh_data/` – the portal reads, converts and uses them (every map's Layers menu, CCTV Videos, crowd density). See [kumbh_data/README.md](kumbh_data/README.md).
+Put map layers (KML / KMZ / Shapefile / GeoJSON / GeoPackage), and camera lists (Excel / CSV with latitude / longitude) into the sub-folders of `kumbh_data/` – the portal reads, converts and uses them (every map's Layers menu and the twin). See [kumbh_data/README.md](kumbh_data/README.md).
 
 **Department folder as it is – `D:\kubegis`.** When `D:\kubegis` exists, `run.bat` loads it directly; no need to rearrange
-anything. Every file is sorted by what it is: CCTV videos (camera = sub-folder or file name), Excel / CSV with camera
-names and coordinates (camera lists, placed on the map and matched to the videos), SHP / KMZ / KML / GeoJSON (map layers,
-grouped by what their folder and file names say – roads, parking, ghats, boundaries, flood, utilities …), VA count CSVs,
-other tables (rows with coordinates appear on the map) and documents. Nothing is written into that folder; converted copies
+anything. Every file is sorted by what it is: Excel / CSV with camera
+names and coordinates (camera lists, placed on the map), SHP / KMZ / KML / GeoJSON (map layers,
+grouped by what their folder and file names say – roads, parking, ghats, boundaries, flood, utilities …), other tables (rows with coordinates appear on the map) and documents. Nothing is written into that folder; converted copies
 go to `backend/data/inbox_cache`. The folder is watched: files added later load by themselves. Another location:
 `set KDT_INBOX=E:\some\folder` before `run.bat`.
 
@@ -144,38 +146,29 @@ The department's POC brief is covered end to end, on simulated data (every feed 
 | **M1 · Ghat Flood & Evacuation** | Rainfall + Gangapur release → SCS-CN runoff, unit hydrograph, level-pool dam, Muskingum routing (2.3 h), issued Kapila / Nandini stage–discharge tables, 20-run ensemble (P10/P50/P90). Which step / platform / road floods and when; the 60-minute evacuation plan (latest start, extra exits, contraflow), upstream pauses (holding → IP → shuttles → NH), approval → tasks per department → executed on the live twin. Inputs editable live; sensitivity tornado. Calibrated on the 23–26 Jul 2026 flood. |
 | **M2 · Shuttle Incident at J1** | Breakdown / accident at Pathardi Phata: lanes lost, queue per arm, spillback to J0 and the OP gate, recovery; traffic-police playbook P1–P6 with what each step saves; alternate-route load at J4; T+0 / T+15 / T+45. |
 | **Registers & Models** | Assumption Register (every capacity, threshold, LoS band, rate with justification), Synthetic Data Register (logic, range, seed), model cards, demo-day protocol and probe questions. |
-| **Count Check** | Model vs hand count per camera, day / night, before / after the fix; camera views vs the zone map; people per m² per zone. |
+| **VA Alerts (sample)** | Video-analytics alerts from a fixed sample file (static; see below). |
 | **POC Explainer** | The explainer document (also in `docs/POC_Explainer.html`; regenerate with `cd backend && .venv/bin/python -m app.poc.explainer ../docs/POC_Explainer.html`). |
 
 Both scenarios are walked through the six stages DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT on their pages. The corridor layout is indicative until the issued KML is imported (`POST /api/poc/layout/kml`). Code: `backend/app/poc/`, API `backend/app/api/poc.py`, pages `frontend/src/pages/poc/`.
 
 ---
 
-## Live video analytics, whole-area density and queue management (v2.5)
+## Video analytics in this edition
 
-**Real video in.** Put a video (or an RTSP / HTTP stream address) in `video_feeds/` with a camera file of the
-same name (position, mount height, direction, tilt, field of view), or use **Administration ▸ Video Analytics ▸
-Add video feed** and click the camera position on the map. See `video_feeds/README.md` for the file format.
+This edition of the portal has **no video analytics**. Nothing reads camera video, counts people in frames or
+receives camera events, and the video, VA-count, Camera → Density, Count Check, Camera Calibration and People Flow
+screens are not part of it.
 
-* Every 2 s the current frame is analysed (files play in real time and loop). People are detected with
-  **YOLOX-S** (Apache-2.0 ONNX model run by OpenCV, ~0.2 s per frame on a laptop CPU; downloaded once into
-  `backend/data/models/`, or copy `yolox_s.onnx` there on a blocked network). Without the model, OpenCV HOG is used.
-* The foot point of each box is projected to the ground with the camera's homography (from the pose, or from
-  ≥ 6 surveyed control points), and only people inside the camera's counting area are kept.
-* The ground positions go through the same ingest as the VA webhook. Inside the camera view the density follows
-  where people actually stand (each person spread over ~3 m to allow for position error). A video can replace a
-  simulated twin camera (`camera_id`); the simulator then stops writing for that camera.
-* The page shows the live annotated frame (green = counted, grey = outside the counting area), people as dots on
-  the map, and the counting area. Frames need a signed-in user.
-* Dense crowds hide people behind each other, so a person detector under-counts above roughly 2 p/m².
-  For that range a density-map counting model (CSRNet / DM-Count class) is the next step; the connector keeps the
-  same output, so it can be swapped in.
-
-**Density for the whole area.** Cameras only see part of each zone. Every walkable 7 m cell that no camera sees
-now gets an estimate: inverse-distance weighting of the nearest measured cells, blended with the zone's measured
-mean (or neighbouring zones' when the zone has no camera) by distance, with confidence = exp(−distance / 40 m).
-Estimated cells are drawn fainter (Live Monitor ▸ Layers ▸ *Estimated density – whole area*), each zone shows
-"x % measured, rest estimated", and estimates never raise alerts.
+* **Crowd density comes from the twin's own models**: the zone dynamics, the M0 corridor chain (parking → shuttle →
+  holding areas → ghats) and the queue / holding models. Every zone shows the model value (source *model*), the heat
+  map is the model density spread over the walkable ground, and alerts, forecasts, M0, M1 and M2 run on it as before.
+* **Crowd ▸ VA Alerts (sample)** shows video-analytics alerts from one fixed file,
+  `backend/app/data/va_sample/sandbox_webhook_alerts.json` – 100 alerts from a vendor sandbox webhook
+  (50 crowd estimation, 50 facial recognition). The page is static: the file is not live, not updated and not
+  simulated, and it does not feed the twin. Faces are shown only as *Watch-list match* or *Not enrolled*; names,
+  face images and camera addresses were removed from the file. The sample cameras are not at the Kumbh site, so
+  they are listed, not placed on the Nashik map. Another file can be shown with `KDT_VA_SAMPLE=/path/file.json`.
+* `videos/` and `va_counts/` files in the data folders are listed as *Not used*.
 
 **Queue management (UC-09).** Arrivals at entry G-T2 vs darshan at the temple (42 per minute); lanes fill from the
 temple end. When the lanes are full, newcomers go to holding lane H-T1 if it is open, otherwise they bunch up
@@ -204,30 +197,6 @@ plain-language recommendation with one-click actions. Alerts: **Q-02** lanes ful
 * Accuracy at 1-2 h still depends on real footfall and transport-arrival data from trials; until then the model
   learns from simulation runs.
 
-**People flow simulation (no video).** Operations ▸ **People Flow (SIM)**: pilgrims arrive at the entry gates
-(set rate per gate, optionally following the day's arrival curve), walk the pedestrian network to their ghat or
-temple (speed falls with local density, Weidmann), take the dip and leave by another gate (one-way circulation).
-One dot = 5–50 people; tilt the map to see them as 3D figures. The area's cameras count the walkers in their view
-and send VA-format messages (ground positions, people per dot, walking direction, how mixed it is) into the same
-pipeline as real video, so density, hotspots, counter-flow, forecasts and alerts all work.
-* **Gates:** open (clear width × 1.3 p/m/s), regulated (half) or closed (arrivals sent to the nearest open gate,
-  counted). From the page or from any crowd alert (**Entry gates in this area**).
-* **Scenarios:** surge ×3 towards a ghat; turn-back (people near a ghat suddenly walk away); back to normal.
-* **New alerts:** **CR-05** hotspot above Critical in a camera view (the zone average can hide a crush near an
-  entrance); **FL-01** flow reversal – most people suddenly walking away from the ghat / temple (> 120° from the
-  usual direction, aligned, while 2–15 min earlier they were heading in; a gradual exodus after the dip does not
-  trigger it). Counter-flow (CR-03) now uses the mixing of directions inside each camera view when the feed
-  reports it.
-* Scenarios ▸ *Flow reversal* works on the standard simulated feed too.
-* **Walkers keep to streets and lanes:** routes follow the real street shapes and avoid street links drawn through
-  mapped buildings; each walker keeps to the open width of the street (limited by the gap to the nearest building),
-  and anyone ending up inside a footprint (street / building data mismatch) is moved just outside it.
-* **People or density:** show walkers as small 3D people (body + head; tilt the map), as a 5 m density grid
-  (people / m²), or both.
-* **Planning ▸ Approach Lanes:** draw the barricaded approach / queue lanes from an entry gate to a ghat or the
-  temple (way in, way out or both, clear width). Each lane is checked against buildings and water. Walkers use a lane
-  where one links their gate and ghat, and the street network otherwise.
-
 ## UI (v2.4 – ICCC workbench look)
 
 - **Light "ICCC" theme by default** (navy sidebar, white top bar); the dark "Control room" theme is under the user menu (top right), with text size, language, alert sound, field view, API docs and *Reset twin (demo)* for R8.
@@ -240,7 +209,6 @@ pipeline as real video, so density, hotspots, counter-flow, forecasts and alerts
 
 | Area | Change in the build |
 |---|---|
-| **P-09 Camera calibration** (new) | Planning ▸ Camera Calibration. Camera registry (video-system ID, height, azimuth, tilt, H/V FoV, resolution, presets, survey source) → ≥ 6 image↔ground control points → normalised DLT homography with RANSAC → accepted when reprojection error ≤ 0.5 m at 30 m → R8 approves a version (older versions kept, *Superseded*). Monitored area = ROI ∩ walkable ∩ counting range (40 m). Gate tripwires and danger zones are stored in pixels. *Export to CV partner* writes IF-01…IF-06. PTZ cameras off their preset, and cameras not yet calibrated, never feed density. |
 | **P-03 density** | Uses only the calibrated monitored area. Zones whose coverage is below the floor (50 %) are flagged **low confidence** (dashed outline, LC badge). Edge densities feed routing. Gate tripwires give in/out/net per minute. VA events are located by foot point → homography, with an error radius drawn on the map. |
 | **Band harmonisation** | One 4-level table everywhere: Green / Amber / Orange / Red for density, capacity use (70 / 90 / 100 %) and risk (40 / 60 / 75). |
 | **UC-02 capacity + water line** | Ghat = waiting area + steps + bathing front, each with its own safe density (flat 2.5, steps 1.8, bathing 1.5, sample). Throughput comes from the bathing front. A gauge-linked water-level layer (1 m step tiers) removes submerged steps, moves the bathing front and the danger strip, and recalculates capacity and the river factor. R8/R2 can set the gauge (SIM). |
@@ -330,12 +298,11 @@ display-only CesiumJS / deck.gl layer if NTKMA holds a licence.
 ```mermaid
 flowchart LR
   subgraph SIM["Simulated-data facility (SIM)"]
-    VA[VA crowd + events] ; ITMS[ITMS / parking] ; GPS[EMS / police / procession GPS]
+    CM[Crowd models] ; ITMS[ITMS / parking] ; GPS[EMS / police / procession GPS]
     WX[Weather / river gauge] ; Q[Queue counts / darshan]
   end
-  EXT[Real VA partner\nPOST /api/ingest/va] --> ING
   SIM --> ING[Ingest + validation\nP-06 feed health]
-  ING --> P03[P-03 spatialise\ncoverage grid → zone density, heat]
+  ING --> P03[P-03 spatialise\nmodel density → zone density, heat]
   P03 --> RULES[P-02 rule engine]
   P03 --> FC[P-07 LightGBM forecast]
   RULES --> LIFE[P-04 alert / playbook / task\nUC-06 diversions · UC-08 corridor]
@@ -404,12 +371,7 @@ same pipeline, rules and workflows that real data would. **Admin ▸ Users & Set
 
 ### Integration interfaces
 
-* **VA webhook (IF-08)**: `POST /api/ingest/va` with header `x-api-key`, accepting a single message or a list:
-  ```json
-  {"camera_id":"CAM-RK-01","time":"2027-08-31T07:05:00+05:30","event_type":"crowd","count":312,"density":2.4,
-   "bbox":null,"confidence":0.91,"snapshot_url":"…","direction_deg":170}
-  ```
-  `event_type` is one of `crowd | fall | women_safety | loitering | abandoned_object | watchlist_match | vehicle_intrusion`.
+* **Video analytics**: not part of this edition; alerts are shown from a fixed sample file only (`GET /api/va/sample`).
 * **Full REST API with OpenAPI / Swagger**: `/docs`. **Live state**: `ws://host/ws?token=…`.
 * **Simulation package (IF-09…IF-12)**: GeoJSON + CSV export; results import as `minute,zone_id,density`.
 
@@ -420,9 +382,8 @@ same pipeline, rules and workflows that real data would. **Admin ▸ Users & Set
 | `KDT_DATA_DIR` | `backend/data` | SQLite DB, uploads |
 | `DATABASE_URL` | SQLite file | SQLAlchemy URL |
 | `KDT_SECRET` | dev value | token signing key – **change in production** |
-| `KDT_TICK_SECONDS` | `2` | real seconds per 30 s VA cycle |
+| `KDT_TICK_SECONDS` | `2` | real seconds per 30 s twin cycle |
 | `KDT_SIM_START` | `2027-08-31T04:30:00+05:30` | Mela clock start |
-| `KDT_INGEST_KEY` | `sim-ingest-key` | API key for the VA webhook |
 | `OLLAMA_URL` / `OLLAMA_MODEL` | `http://localhost:11434` / `qwen2.5:3b-instruct` | open-weight LLM for the assistant |
 | `KDT_USE_LLM` | `auto` | `auto` / `on` / `off` |
 | `KDT_GEOMETRY` | `real` | `real` (OSM / Overture base, bundled) or `synthetic` (original demo frame) |

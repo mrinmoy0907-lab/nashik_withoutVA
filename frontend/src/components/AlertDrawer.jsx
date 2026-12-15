@@ -92,20 +92,12 @@ export default function AlertDrawer({ id, onClose, onAsk }) {
           {onAsk && <button className="ghost" onClick={() => onAsk(a)}>Explain</button>}
         </div>
 
-        {(a.camera_id || a.snapshot_url) && (
-          <div className="proof">
-            <img alt="camera snapshot" src={a.snapshot_url || `/api/cameras/${a.camera_id}/snapshot.svg?t=${a.created_tsec}`} />
-            <div className="pc">{a.camera_id} · {fmtTimeS(a.created)} {a.confidence && <>· confidence {a.confidence}</>} {a.water_edge && <Badge v="Critical">water edge +1 severity</Badge>}</div>
-          </div>
-        )}
+        {a.water_edge && <div style={{ marginBottom: 8 }}><Badge v="Critical">water edge +1 severity</Badge></div>}
 
         {a.type === 'medical_report' && (
           <Card title={`Reported emergency · ${a.report_source}`} right={a.zone_band && <Badge v={a.zone_band}>zone {a.zone_band}</Badge>}>
             {a.description && <div style={{ fontSize: 13, marginBottom: 6 }}>“{a.description}”{a.reporter && <span className="muted"> – {a.reporter}</span>}</div>}
-            <div className="muted" style={{ fontSize: 11.5, marginBottom: 4 }}>Nearest cameras – check the scene before dispatch:</div>
-            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 }}>
-              {(a.nearest_cameras || []).map((c) => <div className="proof" key={c.camera_id}><img alt={c.camera_id} src={c.snapshot_url} /><div className="pc">{c.camera_id} · {c.distance_m} m</div></div>)}
-            </div>
+            {(a.nearest_cameras || []).length > 0 && <div className="muted" style={{ fontSize: 11.5 }}>Nearest cameras: {a.nearest_cameras.map((c) => `${c.camera_id} (${c.distance_m} m)`).join(' · ')}</div>}
           </Card>
         )}
 

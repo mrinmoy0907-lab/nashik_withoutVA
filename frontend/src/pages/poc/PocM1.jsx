@@ -181,7 +181,7 @@ export default function PocM1() {
   const toInputs = () => document.getElementById('m1-inputs')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   const wf = [
     { k: 'DETECT', x: 'River gauge, rain and dam readings. Cusecs = how much water flows past each second.', value: `${n0(x.stages.DETECT.river_cusecs)} cusecs`, sub: `rain ${x.inputs.rain_mm_h} mm/h × ${x.inputs.rain_hours} h · dam ${x.inputs.dam_pct}%`, state: 'done', action: { label: 'Change inputs', x: 'Scrolls to the rain and dam numbers so you can try a different situation.', onClick: toInputs } },
-    { k: 'CONNECT', x: 'Puts the river forecast together with how many people are on each ghat, from the cameras.', value: `${n0(ghPeople)} on the ghats`, sub: fa ? `flood alert ${fa.status.toLowerCase()} · ${fa.dept}` : 'no alert yet', state: acked ? 'done' : 'now', who: 'ICCC operator',
+    { k: 'CONNECT', x: 'Puts the river forecast together with how many people are on each ghat, from the crowd model.', value: `${n0(ghPeople)} on the ghats`, sub: fa ? `flood alert ${fa.status.toLowerCase()} · ${fa.dept}` : 'no alert yet', state: acked ? 'done' : 'now', who: 'ICCC operator',
       action: !acked ? { label: 'Acknowledge flood alert', x: 'Tells the system the control room has seen the flood alert. The plan then unlocks for approval.', do: 'Flood alert acknowledged. Next: approve the evacuation plan.', onClick: ack, disabled: busy } : null },
     { k: 'FORESEE', x: 'When the river will peak and which ghat step goes under water next.', value: `peak ${n0(fc.peak_cusecs)} at ${tmin(fc.peak_t_min)}`, sub: firstUnder < 1e9 ? `next step under water ${tmin(firstUnder)}` : 'no further step floods', state: 'done',
       action: { label: playing ? 'Pause' : 'Play flood on map', x: 'Plays the coming hours on the map: watch the water rise from the dam down to the ghats, step by step.', onClick: () => { if (!playing) { setView('dam'); setVt(now) } setPlaying(!playing) } } },
@@ -277,9 +277,9 @@ export default function PocM1() {
           <Card title="Change an input live" id="m1-inputs">
             <Inputs inp={x.inputs} busy={busy} onApply={(f) => act(() => api.post('/api/poc/m1/inputs', f), 'Re-forecast with the new inputs')} />
           </Card>
-          <Card title="Crowd on the ghats – CCTV" flush>
-            <div className="hint" style={{ padding: '0 12px 6px' }}>People counted by cameras on each ghat. “Seen” = share of the ghat the cameras cover.</div>
-            <Table rows={x.stages.DETECT.crowd} rowKey={(r) => r.zone} cols={[{ h: 'Ghat', r: (r) => r.zone }, { h: 'p/m²', r: (r) => r.density }, { h: 'People', r: (r) => n0(r.people) }, { h: 'Seen', r: (r) => `${r.coverage}%` }, { h: '', r: (r) => <Badge v={r.status === 'measured' ? 'Low' : 'Critical'}>{r.status}</Badge> }]} />
+          <Card title="Crowd on the ghats – crowd model" flush>
+            <div className="hint" style={{ padding: '0 12px 6px' }}>People on each ghat from the twin's crowd and corridor models.</div>
+            <Table rows={x.stages.DETECT.crowd} rowKey={(r) => r.zone} cols={[{ h: 'Ghat', r: (r) => r.zone }, { h: 'p/m²', r: (r) => r.density }, { h: 'People', r: (r) => n0(r.people) }, { h: '', r: () => <Badge v="Low">model</Badge> }]} />
           </Card>
           <Card title="Tasks" flush>
             <Table rows={x.alerts || []} rowKey={(r) => r.id} empty="No tasks yet" cols={[{ h: 'Task', r: (r) => r.title }, { h: 'Department', r: (r) => r.dept }, { h: 'Status', r: (r) => <Badge v={r.status === 'Closed' || r.status === 'Resolved' ? 'Low' : 'High'}>{r.status}</Badge> }]} />

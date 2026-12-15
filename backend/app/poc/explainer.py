@@ -103,11 +103,10 @@ def build(today=None):
         ("M2 · traffic-police step-by-step actions; alternate routes and load added; upstream hold and phased release", "M2 playbook P1–P6 with what each step saves; J4 extra load; held volume"),
         ("M2 timeline T+0 / T+15 / T+45", "M2 “T+0 · T+15 · T+45” table"),
         ("Six-stage walkthrough DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT", "Six-stage panel on the M1 and M2 pages"),
-        ("“Not measured” when a camera fails", "DETECT stage and Count Check flag any camera that stops reporting"),
+        ("Video analytics (crowd estimation, facial recognition)", "Not live in this edition – VA Alerts (sample) page shows one fixed file of 100 VA webhook alerts"),
         ("Probe Q1 – change one input live", "M1 “Change an input live”; M2 playbook toggles"),
-        ("Probe Q2 – what the model got wrong on the footage and the fix", "Count Check page – “Detector error and correction”"),
         ("Probe Q3 – which assumption most changes the action", "“Run sensitivity” on M1 / M2 and Registers ▸ Sensitivity (tornado)"),
-        ("Model count vs hand count per camera, day / night, before / after; camera views vs zone map; people per m² per zone", "Count Check page"),
+        ("People per m² per zone", "Heat map and zone density from the crowd models (M0 chain model, zone dynamics)"),
         ("Assumption Register, Synthetic Data Register, model card annex", "Registers & Models page; Annexes A–C of this document"),
         ("Synthetic feeds tagged SIM, reproducible injects", "SIM tag on every POC page; fixed seeds (Annex B)"),
     ]
@@ -129,12 +128,10 @@ def build(today=None):
         ("Chain model (M0, MC-1)", "Peak-day pilgrims on the corridor (16.6 L), vehicle mix (bus 18,260 · car 83,000 · 2W 37,727 · auto 23,714), occupancy per vehicle, hourly arrival profile, drop-off share 5%, OP / IP bays, shuttle fleet and speed, corridor cell widths and lengths, holding capacity and release interval, ghat capacity and dip time, live gate / holding controls",
          "Vehicles and pilgrims per node, flows, queues and waits, time to fill, bottlenecks, department to act"),
         ("Pedestrian speed–density (Weidmann)", "Free speed 1.2 m/s, jam density 5.4 p/m², specific flow 1.3 p/m/s", "Speed and capacity of each walking cell and exit"),
-        ("Evacuation planner (M1, MC-3)", "People per ghat level (CCTV / twin), exit widths, flood time per level (from the flood model), pre-movement time, safety margin", "Clearance time per ghat, latest start, extra exits / contraflow, upstream pause times, pinch-point risk"),
+        ("Evacuation planner (M1, MC-3)", "People per ghat level (corridor model), exit widths, flood time per level (from the flood model), pre-movement time, safety margin", "Clearance time per ghat, latest start, extra exits / contraflow, upstream pause times, pinch-point risk"),
         ("Junction queue model (M2, MC-4)", "Shuttle flow through J1 (measured from the bus agents), local traffic, lanes, green split, saturation flow, blocked lanes and clearance time, playbook steps", "Queue per arm, spillback times, recovery time, value of each step"),
-        ("People-flow walkers (MC-7)", "Arrival rate per gate, destinations, gate state, pedestrian network and approach lanes", "Walker positions → camera messages → density, counter-flow and reversal alerts"),
         ("Crowd simulation and drills (UC-05, MC-8)", "Arrival curve, origin shares, alternate routes, gate regulation, holding, closures", "Density per zone per minute, minutes above critical, clearance time"),
         ("Crowd forecast (P-07, MC-6)", "Density history, day profile, ritual calendar", "P10 / P50 / P90 density at +30 … +120 min"),
-        ("Crowd analytics on CCTV (MC-5)", "Video frames, camera pose and control points", "Count and density per camera and zone; “not measured” on failure"),
     ]
 
     flood_inputs = [
@@ -157,7 +154,7 @@ def build(today=None):
                    [(f"<b>{x['id']}</b>", E(x["group"]), E(x["item"]), _num(x["value"]), E(x["unit"]), E(x["basis"]),
                      "issued data" if x["source"] == "brief" else "assumed") for x in A], "small")
     ann_b = _table(["Feed", "Fields", "Generation logic", "Range", "Seed", "Link to issued data"],
-                   [(f"<b>{E(s['feed'])}</b> <span class=tag>SIM</span>", E(s["fields"]), E(s["logic"]), E(s["range"]), E(s["seed"]), E(s["anchor"])) for s in SYNTH], "small")
+                   [(f"<b>{E(s['feed'])}</b> <span class=tag>{'SAMPLE' if s['seed'] == 'fixed file' else 'SIM'}</span>", E(s["fields"]), E(s["logic"]), E(s["range"]), E(s["seed"]), E(s["anchor"])) for s in SYNTH], "small")
     ann_c = "".join(f"<h4>{m['id']} · {E(m['name'])}</h4>" + _table(["", ""], [("Technique", E(m["technique"])), ("Inputs", E(m["inputs"])), ("Outputs", E(m["outputs"])),
                                                                               ("Training / calibration", E(m["training"])), ("Validation", E(m["validation"])), ("Limits", E(m["limits"]))], "small")
                     for m in MODELS)
@@ -178,7 +175,7 @@ def build(today=None):
   <div class="kv">
     <div><b>1 corridor</b><span>Mumbai NH → OP → shuttle → IP → walk → holding → Sadhugram ghats</span></div>
     <div><b>3 scenarios</b><span>M0 baseline · M1 flood + evacuation · M2 junction incident</span></div>
-    <div><b>{len(MODELS)} models</b><span>crowd, flood, evacuation, traffic, video analytics, forecast</span></div>
+    <div><b>{len(MODELS)} models</b><span>crowd, flood, evacuation, traffic, forecast</span></div>
     <div><b>{len(A)} assumptions</b><span>each with value, unit and justification</span></div>
     <div><b>{len(SYNTH)} synthetic feeds</b><span>logic, range and seed for each</span></div>
   </div>
@@ -212,12 +209,12 @@ def build(today=None):
 
 <section id="s3"><h2>3 · Data and feeds</h2>
   <p>All live feeds in the POC are synthetic and reproducible (fixed seeds). They follow the same message formats as the real feeds, so replacing a simulated feed with a real one changes no screen.</p>
-  {_table(["Feed", "Logic", "Range"], [(f"{E(s['feed'])} <span class=tag>SIM</span>", E(s["logic"]), E(s["range"])) for s in SYNTH])}
+  {_table(["Feed", "Logic", "Range"], [(f"{E(s['feed'])} <span class=tag>{'SAMPLE' if s['seed'] == 'fixed file' else 'SIM'}</span>", E(s["logic"]), E(s["range"])) for s in SYNTH])}
   <h4>Issued data used</h4>
   {_table(["Data", "Used for"], [("Pilgrim and vehicle totals, corridor shares, lanes (data pages)", "Demand of the chain model (Annex A, D- and R-items)"),
      ("Gangapur dam, spillway, travel time, blue / red lines, 2026 observed flood", "Flood model inputs and calibration"),
      ("Kapila Ghat Ch. 7/300 and Nandini Ghat stage–discharge tables and levels", "Stage and flood time of each ghat level"),
-     ("Camera master, zone map, footage", "Camera views on the map, count check, crowd analytics")])}
+     ("Camera master, zone map", "Camera locations on the map; zones")])}
 </section>
 
 <section id="s4" class="pb"><h2>4 · Models and their inputs</h2>
@@ -258,7 +255,7 @@ def build(today=None):
 <section id="s6" class="pb"><h2>6 · M0 – baseline Snan day</h2>
   <p>The chain model runs inside the live twin every 30 seconds and is the baseline for M1 and M2. The M0 page answers the brief's five questions:</p>
   {_table(["Question", "How the twin answers it"], [
-     ("1. How many vehicles and pilgrims are in OP, IP, holding areas and ghats now?", "Live counts per node from the chain model and the cameras; vehicles by type at OP"),
+     ("1. How many vehicles and pilgrims are in OP, IP, holding areas and ghats now?", "Live counts per node from the chain model; vehicles by type at OP"),
      ("2. How fast are people moving and where do queues form?", "Time for each leg NH → ghat (drive, wait, ride, walk, hold, dip) and the queues at OP entry, boarding, IP exit and return"),
      ("3. Which zone reaches capacity next, and when?", "The model is run 3 hours ahead on the planned arrivals: minutes to 90% and to full for every node"),
      ("4. Are shuttles, holding releases and ghat slots keeping pace?", "Capacity per hour vs demand per hour for each service"),
@@ -272,7 +269,7 @@ def build(today=None):
   <p><b>On the map.</b> The Godavari from Gangapur dam to the ghats (15.4 km, OpenStreetMap river centreline and banks) is cut into 400 m cells; each cell is coloured by its depth at the chosen minute – the water passing a cell reaches the ghats after the remaining share of the 2.3 h travel time – and arrows flow downstream. “Play flood on map” runs the slider over the 8-hour forecast; ghat steps turn blue as they go under, and the evacuation routes (ghat → landward holding area) are drawn green when the ghat clears in time and red when it is short.</p>
   <p><b>Operator flow.</b> The page leads the operator through DETECT → ACT: acknowledge the flood alert, play the forecast, approve the plan, follow the timed tasks until every ghat is clear, end the scenario.</p>
   <div class="stages">
-    <div>DETECT</div><div>River gauge (discharge, RL at Kapila); crowd per ghat from CCTV with coverage; any camera down is shown as <b>not measured</b> and the zone falls back to the chain model.</div>
+    <div>DETECT</div><div>River gauge (discharge, RL at Kapila); crowd per ghat from the corridor model (this edition has no video analytics).</div>
     <div>CONNECT</div><div>Clearing the ghats pushes load back up the chain: holding areas stop releasing, IP fills, shuttles back up at OP, the NH is held by VMS. The cascade peaks are computed and shown.</div>
     <div>FORESEE</div><div>Hydrograph P10 / P50 / P90 to 8 h; for each ghat level the time it goes under (with earliest–latest) and maximum depth; the “last way out” of each ghat and when it floods.</div>
     <div>AI ENGINE</div><div>Flood chain (SCS-CN, unit hydrograph, level-pool dam, Muskingum, issued ratings, ensemble, gauge bias correction) + evacuation network flow (Weidmann exits). <b>False-alarm design:</b> a flood alert needs the P90 to reach an occupied level within 90 min and two consecutive forecasts to agree.</div>
@@ -284,9 +281,9 @@ def build(today=None):
 </section>
 
 <section id="s8" class="pb"><h2>8 · M2 – MSRTC shuttle breakdown / accident on the shuttle route</h2>
-  <p>The incident can be at any point of the OP → IP shuttle route. The operator marks it on the map, or takes it from a shuttle on the map: in operation the breakdown location comes from the live GPS of the bus (AVL – the bus stops off-schedule on the carriageway), or from CCTV / a patrol report. The location is snapped to the route; within 200 m of J0, J1 or J2 it is treated as a signalised junction (side roads included), otherwise as a mid-block site with no signal. J1 (Pathardi Phata), the busiest junction between OP and IP, is the default. A breakdown blocks 1 lane for about 25 min; an accident blocks 2 lanes for about 45 min (3 lanes per direction on the NH). The queue is drawn on the map back along the route from the site (white ring = back of the queue), reaching J0 and the OP gate if it spills back. The twin tests the playbook steps in combination and recommends the set that avoids spillback and clears soonest; “Order recommended steps” orders them in one click and sends the tasks.</p>
+  <p>The incident can be at any point of the OP → IP shuttle route. The operator marks it on the map, or takes it from a shuttle on the map: in operation the breakdown location comes from the live GPS of the bus (AVL – the bus stops off-schedule on the carriageway), or from a patrol report. The location is snapped to the route; within 200 m of J0, J1 or J2 it is treated as a signalised junction (side roads included), otherwise as a mid-block site with no signal. J1 (Pathardi Phata), the busiest junction between OP and IP, is the default. A breakdown blocks 1 lane for about 25 min; an accident blocks 2 lanes for about 45 min (3 lanes per direction on the NH). The queue is drawn on the map back along the route from the site (white ring = back of the queue), reaching J0 and the OP gate if it spills back. The twin tests the playbook steps in combination and recommends the set that avoids spillback and clears soonest; “Order recommended steps” orders them in one click and sends the tasks.</p>
   <div class="stages">
-    <div>DETECT</div><div>Stalled-bus detection from the shuttle GPS (AVL) or the junction / corridor camera; location and lanes blocked; queue per approach from the camera and the queue model; OP occupancy.</div>
+    <div>DETECT</div><div>Stalled-bus detection from the shuttle GPS (AVL) or a patrol report; location and lanes blocked; queue per approach from the queue model; OP occupancy.</div>
     <div>CONNECT</div><div>Shuttles held at the site slow the whole fleet: boarding queue grows at OP, IP arrivals drop, the walking corridor and the ghats receive fewer people.</div>
     <div>FORESEE</div><div>Queue growth per arm, the time the queue reaches J0 and the OP gate, and when the site is back to normal – at T+0, T+15 and T+45.</div>
     <div>AI ENGINE</div><div>Lane-group queueing model with spillback, fed with the shuttle flow measured from the 1,800 simulated buses; the value of each playbook step by re-running without it.</div>
@@ -302,13 +299,13 @@ def build(today=None):
      ("M0 (10 min)", "Walk the chain; live status; click a row or a zone for trend and forecast; bottlenecks and time to fill"),
      ("M1 (15 min)", "Start at T−120 with default inputs; forecast with range; levels and times; plan; approve; ghats clear before the water"),
      ("M2 (10 min)", "Pick the location (map or a bus’s GPS); accident; lanes lost; queue on the map; spillback to J0 and OP; playbook step by step with savings; T+0 / T+15 / T+45"),
-     ("Six stages", "Step through DETECT → ACT on M1 and M2; switch a camera off to show “not measured”"),
-     ("Count check", "Model vs hand count per camera, day / night, before / after; camera views vs the zone map; people per m² per zone")])}
+     ("Six stages", "Step through DETECT → ACT on M1 and M2"),
+     ("VA sample", "The 100 sample VA webhook alerts: crowd estimation trend and face-recognition alerts (names and camera addresses hidden)")])}
   <h4>Q1 · Change one input live – do the recommendations change?</h4>
   <p>Yes. On M1, change the dam release or the rainfall and press Apply: the forecast, the flood time of each level, the evacuation start and the pause times are recomputed at once. On M2, switch any playbook step on or off: queues, spillback and recovery change.</p>
-  <h4>Q2 · What did the model get wrong on the footage, and how is it fixed?</h4>
-  <p>The person detector under-counts in dense crowds (people hidden behind each other) and at night (low light). The fix is a density-aware correction fitted on hand-counted frames for each camera, and a night profile (IR / gain and a night-trained model).
-  The Count Check page shows, for every camera, model count against hand count by day and by night, before and after the fix.</p>
+  <h4>Q2 · Video analytics in this edition</h4>
+  <p>This edition of the portal does not run video analytics. Crowd per zone comes from the twin's crowd and corridor models. The VA Alerts (sample) page shows one fixed file of 100 alerts in the VA vendor's webhook format
+  (crowd estimation and facial recognition) – it is not live, not updated and not simulated. Names of enrolled persons and camera addresses are never shown.</p>
   <h4>Q3 · Which assumption most changes the action?</h4>
   <p>One-at-a-time sensitivity (each input ±20%) with a tornado chart: for M1 the effect on the latest safe evacuation start; for M2 the effect on the junction recovery time. Assumptions tested are marked “sensitive” in Annex A.</p>
 </section>
@@ -316,7 +313,8 @@ def build(today=None):
 <section id="s10"><h2>10 · Mapping to Kumbh 2027</h2>
   {_table(["POC", "Kumbh 2027"], [
      ("One corridor (Mumbai NH) with 7 nodes", "All 8 road corridors into Nashik and the Trimbak chain – same node types, parameters per corridor"),
-     ("Simulated feeds (SIM)", "Live feeds: CCTV analytics, parking sensors, MSRTC AVL, gate counters, IMD / WRD rainfall, dam releases, river gauges – same message formats"),
+     ("Simulated feeds (SIM)", "Live feeds: parking sensors, MSRTC AVL, gate counters, IMD / WRD rainfall, dam releases, river gauges – same message formats"),
+     ("Video analytics shown from a static sample file", "A live VA webhook can be connected later; crowd per zone would then come from the cameras"),
      ("Indicative corridor geometry", "Issued KML and surveyed widths; loaded through the portal"),
      ("Model parameters from the Assumption Register", "Re-calibrated on trial days and rehearsals; forecast retrained on real history"),
      ("Demo scenarios M1, M2", "Standing playbooks for floods, junction incidents and other hazards, exercised in drills")])}

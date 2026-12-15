@@ -294,7 +294,7 @@ def m1_stages(world, m, fc, p, snap, now):
     for g in CH.GHATS:
         st = world.zone_state[g]
         measured.append({"zone": z[g]["name"], "density": round(st["smoothed"], 2), "people": st["count"], "coverage": st["coverage"],
-                         "status": "not measured" if st["stale"] or st["coverage"] < 5 else ("low confidence" if st.get("low_conf") else "measured"),
+                         "status": "model",
                          "flow_dir": st.get("flow_dir"), "reversed": st.get("flow_reversed", False)})
     obs_q = m["obs"][-1][1] if m["obs"] else None
     i_now = int(np.argmin(np.abs(np.array(fc["t_min"]) - now)))
@@ -307,8 +307,8 @@ def m1_stages(world, m, fc, p, snap, now):
     first.sort(key=lambda r: r["p50"])
     risk_pts = p.get("risk", []) if p else []
     return {
-        "DETECT": {"summary": f"River at the ghats {obs_q:,} cusecs (gauge, SIM) · Kapila RL {fc['ghats']['Z-KS']['stage_p50'][i_now]} m · crowd on the ghats from {sum(1 for x in measured if x['status'] == 'measured')}/{len(measured)} measured zones",
-                   "crowd": measured, "river_cusecs": obs_q, "not_measured": [x["zone"] for x in measured if x["status"] == "not measured"]},
+        "DETECT": {"summary": f"River at the ghats {obs_q:,} cusecs (gauge, SIM) · Kapila RL {fc['ghats']['Z-KS']['stage_p50'][i_now]} m · crowd on the ghats from the corridor model ({sum(x['people'] for x in measured):,} people)",
+                   "crowd": measured, "river_cusecs": obs_q, "not_measured": []},
         "CONNECT": {"summary": "As the ghats are cleared the load shifts upstream: holding areas stop releasing, IP fills, shuttles back up at OP, the NH is held by VMS",
                     "peaks": p.get("cascade_peaks") if p else None, "series": (p or {}).get("series", [])[::2]},
         "FORESEE": {"summary": ((f"Water reaches {first[0]['ghat']} – {first[0]['level']} at T+{first[0]['p50']:.0f} min (earliest T+{first[0]['early']:.0f}); bathers step back. " if first else "No dry level floods within 8 h. ") +
@@ -316,7 +316,7 @@ def m1_stages(world, m, fc, p, snap, now):
                     "levels": first[:12], "peak_cusecs": fc["peak_cusecs"], "peak_t": fc["peak_t_min"], "blue_line": fc["blue_line_cusecs"],
                     "risk_points": risk_pts[:8]},
         "AI ENGINE": {"summary": "SCS-CN runoff + Gangapur level-pool + Muskingum routing + issued stage–discharge tables, 20-member ensemble; evacuation = network flow with Weidmann exits; crowd from CCTV analytics",
-                      "models": [x for x in MODELS if x["id"] in ("MC-2", "MC-3", "MC-5")],
+                      "models": [x for x in MODELS if x["id"] in ("MC-2", "MC-3")],
                       "false_alarm": "A flood alert needs the ensemble's P90 to reach an occupied level within 90 min and two consecutive forecasts to agree; the forecast is bias-corrected to the gauge every 5 min."},
         "ENABLE": {"summary": (f"Start evacuation at T+{p['evac_start_rel']:.0f}; {len(p['measures'])} extra measure(s); pause upstream in 4 steps" if p and p.get("evac_start_rel") is not None else "No evacuation needed"),
                    "plan": p},
@@ -487,7 +487,7 @@ def m2_view(world):
     row = min(base["series"], key=lambda r: abs(r["t"] - now))
     link_s, op_link = _links(world)
     stages = {
-        "DETECT": {"summary": f"{m['inc']['type'].title()} at {m['inc']['site']['name']}: {m['inc']['lanes']} of 3 lanes towards IP blocked ({'bus GPS stopped – ' + m['inc']['site']['bus'] if m['inc']['site'].get('bus') else 'CCTV / patrol report'}) · queues now S {row['S_m']} m, N {row['N_m']} m, E {row['E_m']} m, W {row['W_m']} m · OP at {snap['op']['pct']}%",
+        "DETECT": {"summary": f"{m['inc']['type'].title()} at {m['inc']['site']['name']}: {m['inc']['lanes']} of 3 lanes towards IP blocked ({'bus GPS stopped – ' + m['inc']['site']['bus'] if m['inc']['site'].get('bus') else 'patrol report / marked on the map'}) · queues now S {row['S_m']} m, N {row['N_m']} m, E {row['E_m']} m, W {row['W_m']} m · OP at {snap['op']['pct']}%",
                    "row": row, "op_pct": snap["op"]["pct"]},
         "CONNECT": {"summary": f"Shuttles held at the site: {snap['shuttle']['held_j1']} · boarding queue at OP {snap['op']['pilgrims_waiting']:,} pilgrims · IP arrivals {snap['flows'].get('ip_arrive_ppm', 0):.0f}/min · alternate route adds {base['j4_extra_pcu_h']} pcu/h at J4",
                     "shuttle": snap["shuttle"]},
@@ -495,7 +495,7 @@ def m2_view(world):
                                ", to the OP gate " + (f"at T+{base['spillback_OP_min']:.0f}" if base["spillback_OP_min"] is not None else "avoided") +
                                f"; recovered " + (f"at T+{base['recovered_min']:.0f}" if base["recovered_min"] is not None else "beyond 4 h"),
                     "link_s_m": round(link_s), "op_link_m": round(op_link)},
-        "AI ENGINE": {"summary": "Stalled-bus detection from shuttle GPS (AVL: bus stopped off-schedule on the carriageway) and CCTV; lane-group queueing model (input–output) with spillback; playbook effects by counterfactual re-runs",
+        "AI ENGINE": {"summary": "Stalled-bus detection from shuttle GPS (AVL: bus stopped off-schedule on the carriageway) or a patrol report; lane-group queueing model (input–output) with spillback; playbook effects by counterfactual re-runs",
                       "models": [x for x in MODELS if x["id"] in ("MC-4", "MC-1")]},
         "ENABLE": {"summary": f"{sum(1 for e in effects if e['applied'])} of {len(effects)} playbook steps applied", "playbook": effects},
         "ACT": {"summary": "Each applied step raises a task to its department and is audited",

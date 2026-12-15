@@ -5,9 +5,22 @@ import { loadInboxLayers } from '../components/inboxLayers'
 import FolderLayers from '../components/FolderLayers'
 import Icon from '../components/Icon'
 import { useLive } from '../store'
+import { api } from '../api'
 import { Card, LineChart, Tabs } from '../components/ui'
 import { MapLegend } from './poc/common'
-import { AOI, baseLayers, zonesLive, zoneFill, heatPaint, heatData, heatPaintEst, heatEstData, fc, pt, CLS_COLOR, SEV_COLOR } from '../mapstyle'
+import { AOI, baseLayers, zonesLive, zoneFill, heatPaint, heatData, fc, pt, CLS_COLOR, SEV_COLOR } from '../mapstyle'
+
+function VaMini() {
+  const [v, setV] = useState(null)
+  useEffect(() => { api.get('/api/va/sample').then(setV).catch(() => setV(false)) }, [])
+  if (v === null) return <div className="muted">Loading…</div>
+  if (!v) return <div className="muted">Sample file not found.</div>
+  const rows = [['Alerts in the sample', v.total], ...Object.entries(v.by_type || {}), ['Watch-list matches', v.faces?.watchlist], ['Crowd peak (one camera)', Math.max(0, ...(v.crowd || []).map((c) => c.peak || 0))]]
+  return <>
+    <span className="chip" style={{ marginBottom: 6 }} data-explain="These alerts come from a fixed sample file. They are not live, not updated and not simulated.">SAMPLE · fixed file</span>
+    {rows.map(([a, b]) => <div key={a} className="ov-camrow"><span>{a}</span><b style={{ marginLeft: 'auto' }}>{nIN(b)}</b></div>)}
+  </>
+}
 
 const nIN = (x) => (x == null ? '—' : Math.round(x).toLocaleString('en-IN'))
 const CLS_ORDER = ['Normal', 'Moderate', 'High', 'Critical']
@@ -42,10 +55,9 @@ function KpiCard({ icon, label, value, delta, color, series, explain, onClick, s
 }
 
 const LAYERS = [
-  ['heat', 'Crowd heat map (from cameras)', 'users', 'Colours the ground by crowd density. Each camera counts people, divides by the ground it sees, and that density is spread over the map.'],
+  ['heat', 'Crowd heat map (model)', 'users', "Colours the ground by crowd density from the twin's crowd and corridor models."],
   ['zones', 'Zone density colours', 'zones', 'Fills each zone green / yellow / orange / red by its density right now.'],
-  ['cams', 'Cameras (count → density)', 'camera', 'Shows every camera as a dot: size = people it counts, colour = the density that count gives.'],
-  ['est', 'Estimated – areas no camera sees', 'layers', 'Fills the gaps between cameras with an estimate (fainter colours).'],
+  ['cams', 'Camera locations', 'camera', 'Shows where the cameras are.'],
   ['traffic', 'Routes & traffic', 'traffic', 'Colours roads green / yellow / red by how freely traffic moves.'],
   ['flood', 'Flood risk (ghat steps)', 'water', 'Shows ghat steps under water (blue) and the danger strip next to the water (red).'],
   ['fac', 'Facilities', 'hospital', 'Medical posts, hospitals, help desks and police posts.'],
@@ -71,7 +83,7 @@ export default function Overview() {
     load(); window.addEventListener('kdt-inbox', load); window.addEventListener('kdt-mapprefs', pr)
     return () => { window.removeEventListener('kdt-inbox', load); window.removeEventListener('kdt-mapprefs', pr) }
   }, [])
-  const [show, setShow] = useState({ heat: true, zones: true, cams: true, est: false, traffic: true, flood: true, fac: true, teams: false, alerts: true })
+  const [show, setShow] = useState({ heat: true, zones: true, cams: false, traffic: true, flood: true, fac: true, teams: false, alerts: true })
   const [gisOpen, setGisOpen] = useState(true)
   const [scn, setScn] = useState(SCENARIOS[0][0])
   const [trend, setTrend] = useState('crowd')
@@ -89,8 +101,7 @@ export default function Overview() {
     const road = roads.length ? roads.reduce((a, r) => a + r, 0) / roads.length : 1
     const med = state.teams.filter((t) => t.type === 'Medical')
     const crit = state.open_alerts.filter((a) => a.severity === 'Critical' || a.severity === 'High').length
-    const cams = Object.entries(state.cams || {}).filter(([, c]) => c.ok)
-    return { people, avg, worst, byCls, road, med, crit, cams }
+    return { people, avg, worst, byCls, road, med, crit }
   }, [state])
 
   const past = (min) => { const tsec = state?.tsec; if (!tsec) return null; return [...hist].reverse().find((h) => h.tsec <= tsec - min * 60) }
@@ -106,24 +117,19 @@ export default function Overview() {
         tooltip: (p) => `<b>${p.name || 'Road'}</b><br>${p.closed ? 'Closed' : `Traffic moving at ${Math.round(p.r * 100)}% of free speed – ${trafficOf(p.r)[0].toLowerCase()}`}` })
     }
     const zl = zonesLive(L, state)
-    if (show.zones) out.push({ id: 'ov-z', type: 'fill', data: zl, paint: zoneFill(0.2), tooltip: (p) => `<b>${p.name}</b><br>${p.d ?? '—'} people per m² · <b>${p.cls}</b><br>≈ ${nIN(p.c)} people · cameras see ${p.cov ?? 0}% of it` })
+    if (show.zones) out.push({ id: 'ov-z', type: 'fill', data: zl, paint: zoneFill(0.2), tooltip: (p) => `<b>${p.name}</b><br>${p.d ?? '—'} people per m² · <b>${p.cls}</b><br>≈ ${nIN(p.c)} people` })
     out.push({ id: 'ov-zl', type: 'line', data: zl, paint: { 'line-color': ['match', ['get', 'cls'], 'Normal', CLS_COLOR.Normal, 'Moderate', CLS_COLOR.Moderate, 'High', CLS_COLOR.High, 'Critical', CLS_COLOR.Critical, '#7f8c8d'], 'line-width': 1.4 } })
     if (show.flood && L.step_tiers) {
       const sub = state.water?.submerged_tiers || [], dng = state.water?.danger_tiers || []
       out.push({ id: 'ov-tiers', type: 'fill', data: L.step_tiers, filter: ['in', ['get', 'id'], ['literal', [...sub, ...dng]]], paint: { 'fill-color': ['case', ['in', ['get', 'id'], ['literal', sub]], '#2f8cff', '#ff4757'], 'fill-opacity': 0.55 },
         tooltip: (p) => `Ghat step ${p.tier} · ${p.elevation_m} m<br>${sub.includes(p.id) ? '<b>Under water</b> – keep pilgrims off' : '<b>Danger strip</b> – next to the water line'}<br>River gauge ${state.water?.level_m} m` })
     }
-    if (show.est) out.push({ id: 'ov-heatest', type: 'heatmap', data: heatEstData(state.heat_est), paint: heatPaintEst })
     if (show.heat) out.push({ id: 'ov-heat', type: 'heatmap', data: heatData(state.heat), paint: heatPaint })
     if (show.fac) out.push({ id: 'ov-fac', type: 'circle', data: L.facilities, filter: ['in', ['get', 'type'], ['literal', ['medical_post', 'help_desk', 'police_post', 'hospital']]],
       paint: { 'circle-radius': 6, 'circle-color': ['match', ['get', 'type'], 'medical_post', '#ff4757', 'hospital', '#ff2d55', 'help_desk', '#2f8cff', '#8b5cf6'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
       tooltip: (p) => `<b>${p.name}</b><br>${p.type.replace('_', ' ')}` })
-    if (show.cams && L.cameras) {
-      const cams = fc(L.cameras.features.filter((f) => state.cams?.[f.properties.id]).map((f) => { const c = state.cams[f.properties.id]; return { ...f, properties: { id: f.properties.id, n: c.n, d: c.d, a: c.a, z: c.z, ok: c.ok, cls: c.ok ? c.c : 'Off' } } }))
-      out.push({ id: 'ov-cams', type: 'circle', data: cams, paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 0, 3.5, 300, 7, 1500, 12], 'circle-color': ['match', ['get', 'cls'], 'Normal', CLS_COLOR.Normal, 'Moderate', CLS_COLOR.Moderate, 'High', CLS_COLOR.High, 'Critical', CLS_COLOR.Critical, '#7f8c8d'], 'circle-stroke-color': '#06132a', 'circle-stroke-width': 1.5 },
-        onClick: () => nav('/va/density'),
-        tooltip: (p) => p.ok ? `<b>${p.id}</b> → ${zname[p.z] || p.z}<br>Counts <b>${nIN(p.n)}</b> people in the <b>${nIN(p.a)} m²</b> it sees<br>${nIN(p.n)} ÷ ${nIN(p.a)} m² = <b>${p.d} people per m²</b> (${p.cls})<br><span style="opacity:.75">This density colours the heat map and the zone</span>` : `<b>${p.id}</b><br>Not reporting – the zone uses neighbouring cameras and the estimate` })
-    }
+    if (show.cams && L.cameras) out.push({ id: 'ov-cams', type: 'circle', data: L.cameras, filter: ['!', ['get', 'planned']], paint: { 'circle-radius': 3.5, 'circle-color': '#e6edf7', 'circle-stroke-color': '#0b1424', 'circle-stroke-width': 1 },
+      tooltip: (p) => `<b>${p.id}</b> ${p.name || ''}<br><span style="opacity:.8">Camera location</span>` })
     if (show.teams) out.push({ id: 'ov-teams', type: 'circle', data: fc(state.teams.map((t) => pt(t.lon, t.lat, t))), paint: { 'circle-radius': 5, 'circle-color': ['match', ['get', 'status'], 'available', '#2f8cff', '#ff8a2b'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
       tooltip: (p) => `<b>${p.id}</b> · ${p.type}<br>${p.status === 'available' ? 'Free – can be sent' : 'Busy on a task'}` })
     if (show.alerts) out.push({ id: 'ov-alerts', type: 'circle', data: fc(state.open_alerts.filter((a) => a.location).map((a) => pt(a.location[0], a.location[1], a))),
@@ -136,8 +142,6 @@ export default function Overview() {
   const [tLabel, tColor] = trafficOf(k.road)
   const medFree = k.med.filter((t) => t.status === 'available').length
   const riverDanger = (state.water?.submerged_tiers || []).length ? 'Steps under water' : (state.water?.danger_tiers || []).length ? 'Watch the water line' : 'Stable'
-  const topCams = [...k.cams].sort((a, b) => b[1].d - a[1].d).slice(0, 5)
-  const liveCam = topCams[0]?.[0]
   const scnRow = SCENARIOS.find((s) => s[0] === scn)
   const trendSeries = {
     crowd: [{ name: 'People in the ghat zones', color: 'var(--accent)', points: hist.slice(-240).map((h, i, a) => [-(a.length - 1 - i), h.people]) }],
@@ -158,9 +162,9 @@ export default function Overview() {
       <div className="ov-kpis">
         <KpiCard icon="users" label="Live pilgrim count" value={nIN(k.people)} delta={delta('people')} series={series('people')} onClick={() => nav('/live')}
           explain="People in the ghat zones now, added up from every camera’s count. Click to open the live map." />
-        <KpiCard icon="zones" label="Crowd density (avg)" value={`${k.avg.toFixed(2)} p/m²`} series={series('dens')} color={k.avg >= 2 ? 'var(--high)' : undefined} onClick={() => nav('/va/density')}
+        <KpiCard icon="zones" label="Crowd density (avg)" value={`${k.avg.toFixed(2)} p/m²`} series={series('dens')} color={k.avg >= 2 ? 'var(--high)' : undefined} onClick={() => nav('/live')}
           sub={k.worst ? `highest ${k.worst[1].d} · ${zname[k.worst[0]] || k.worst[0]}` : null}
-          explain="Average people per square metre where cameras see. Click to see how each camera count becomes density." />
+          explain="Average people per square metre over the ghat zones, from the twin's crowd model. Click for the live map." />
         <KpiCard icon="alert" label="Active alerts" value={state.open_alerts.length} sub={`${k.crit} high or critical`} color="var(--critical)" series={series('alerts')} onClick={() => nav('/alerts')}
           explain="Open alerts that still need someone to act. Click to open Alerts & Tasks." />
         <KpiCard icon="hospital" label="Medical units" value={`${medFree} / ${k.med.length}`} sub="free / on duty" onClick={() => nav('/live')}
@@ -206,7 +210,6 @@ export default function Overview() {
               {[['#2f8cff', 'Steps under water'], ['#ff4757', 'Danger strip']].map(([c, l]) => <div className="item" key={l}><span className="sw" style={{ background: c }} />{l}</div>)}
               <b>Key facilities</b>
               {[['#ff4757', 'Medical'], ['#2f8cff', 'Help desk'], ['#8b5cf6', 'Police post']].map(([c, l]) => <div className="item" key={l}><span className="sw" style={{ background: c, borderRadius: '50%', width: 10 }} />{l}</div>)}
-              <div className="muted" style={{ marginTop: 4 }}>Camera dot size = people counted</div>
             </div>
           </MapLegend>
         </TwinMap>
@@ -233,14 +236,8 @@ export default function Overview() {
             </button>
           ))}
         </Card>
-        <Card title="Camera → density" className="ov-cam" right={<button className="sm" onClick={() => nav('/va/density')} data-explain="Opens the full list of cameras and how their counts become density.">All cameras</button>}>
-          {liveCam && <img className="ov-camimg" alt={`Live view ${liveCam}`} src={`/api/cameras/${liveCam}/snapshot.svg?t=${state.tsec}`} />}
-          {topCams.map(([id, c]) => (
-            <div key={id} className="ov-camrow" data-explain={`${id} counts ${nIN(c.n)} people in ${nIN(c.a)} m² it sees, so density there is ${c.d} people per m². That number colours ${zname[c.z] || c.z} on the map.`}>
-              <span className="dot" style={{ background: CLS_COLOR[c.c] || '#7f8c8d' }} /><b className="mono">{id}</b>
-              <span className="muted">{nIN(c.n)} ÷ {nIN(c.a)} m²</span><b>{c.d}</b>
-            </div>
-          ))}
+        <Card title="Video analytics alerts" className="ov-cam" right={<button className="sm" onClick={() => nav('/va/sample')} data-explain="Opens the video-analytics alerts from the fixed sample file.">Open</button>}>
+          <VaMini />
         </Card>
       </div>
     </div>

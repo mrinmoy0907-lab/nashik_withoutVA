@@ -1,8 +1,8 @@
 """Simulated feeds (marked SIM) in the same format as the real interfaces, plus scenario injection.
 
-Every tick (= one 30 s VA cycle) it advances the ground-truth crowd model and emits:
-VA crowd messages per camera, random VA events, ITMS speeds, parking occupancy, queue counts,
-weather / river gauge, darshan slot entries. Messages flow through the same ingest code a live
+Every tick (30 s) it advances the ground-truth crowd model (which gives the crowd per zone directly – this edition
+has no video analytics) and emits ITMS speeds, parking occupancy, gate and queue counts, weather / river gauge,
+darshan slot entries. Messages flow through the same ingest code a live
 webhook / MQTT adapter would use.
 """
 import math
@@ -15,14 +15,13 @@ from . import dynamics, pipeline, rules
 from ..services import waterlevel
 
 FEEDS = [
-    ("VA-CROWD", "CCTV video analytics – crowd counts", "VA partner (SIM)", "Webhook / MQTT", 30, ["Heatmap", "Zone density", "Alert engine", "Forecast", "Risk"]),
-    ("VA-EVENTS", "CCTV video analytics – events", "VA partner (SIM)", "Webhook", 30, ["Camera alerts", "Medical", "AI assistant"]),
+    ("CROWD-MODEL", "Crowd per zone – twin models", "Crowd and corridor models (SIM)", "Internal", 30, ["Heatmap", "Zone density", "Alert engine", "Forecast", "Risk"]),
     ("ITMS", "Traffic speed (ITMS)", "Traffic system (SIM)", "REST", 60, ["Traffic layer", "Vehicle routing", "Risk"]),
     ("PARKING", "Parking occupancy", "Parking system (SIM)", "REST", 60, ["Parking layer", "Parking redirect"]),
     ("GPS-EMS", "108 EMS ambulance GPS", "108 EMS (SIM)", "Stream", 30, ["Ambulances", "Nearest resource"]),
     ("GPS-FIELD", "Field team positions", "Field view (live + SIM)", "REST", 30, ["Teams layer", "Nearest team"]),
     ("GPS-PROC", "Procession lead-vehicle GPS", "Police (SIM)", "Stream", 30, ["Procession tracking"]),
-    ("QUEUE", "Darshan queue lane counts", "VA lane counting (SIM)", "Webhook", 30, ["Trimbakeshwar twin"]),
+    ("QUEUE", "Darshan queue lane counts", "Queue model (SIM)", "Internal", 30, ["Trimbakeshwar twin"]),
     ("WEATHER", "Weather", "Weather provider (SIM)", "REST / file", 900, ["Risk"]),
     ("RIVER", "River gauge – Godavari", "Water Resources (SIM)", "REST / file", 900, ["Risk", "River alert"]),
     ("DARSHAN", "Darshan slot bookings", "Temple trust (SIM)", "REST", 900, ["Slot use"]),
@@ -129,65 +128,9 @@ def tick(world):
         world.truth[hid] = world.holding_occ[hid] / max(z["net_area_m2"], 1)
     _queue(world, hour, profile, mode_mult)
     world.truth["Z-TQ"] = (world.queue_total + getattr(world, "queue_outside", 0.0)) / 1306.0 if "Z-TQ" in world.truth else 0
-    # ---- VA crowd messages
-    if not world.feeds["VA-CROWD"]["outage"]:
-        n = 0
-        for cid, cam in world.d["cameras"].items():
-            if cam.get("status") == "offline" or cam.get("planned") or not cam.get("zones_seen") or cam.get("live_source"):
-                continue          # live_source: a real video / VA feed counts this camera
-            cnt = 0.0
-            g_area = 0.0
-            for zid in cam["zones_seen"]:
-                g = world.grid.get(zid)
-                if not g:
-                    continue
-                m = next((mask for c, mask in g["cover"] if c == cid), None)
-                if m is None:
-                    continue
-                a = float(m.sum()) * 49.0
-                cnt += world.truth.get(zid, 0) * a
-                g_area += a
-            if g_area <= 0:
-                continue
-            cnt *= (1 + rng.gauss(0, 0.06))
-            area = max(cam.get("monitored_area_m2") or g_area, 1)
-            dens = cnt / g_area
-            base_dir = (world.zone_flow.get(cam.get("zone_id"), cam["azimuth"]) + rng.gauss(0, 14)) % 360
-            zc = world.scn["conflict"].get(cam.get("zone_id"))
-            if zc and rng.random() < 0.5:
-                base_dir = (base_dir + 180) % 360
-            if cam.get("zone_id") in world.scn.get("reverse", {}):          # turn-back: everyone walks away from the ghat
-                base_dir = (world.zone_flow.get(cam.get("zone_id"), cam["azimuth"]) + 180 + rng.gauss(0, 14)) % 360
-            msg = {"camera_id": cid, "time": world.iso(), "event_type": "crowd", "count": int(max(0, dens * area)),
-                   "density": round(max(0, dens), 3), "bbox": None, "confidence": round(rng.uniform(0.82, 0.97), 2),
-                   "snapshot_url": f"/api/cameras/{cid}/snapshot.svg", "direction_deg": round(base_dir, 1),
-                   "direction_spread": 0.6 if zc else 0.2, "source": "SIM"}
-            try:
-                pipeline.ingest_crowd(world, msg)
-                n += 1
-            except Exception as e:  # pragma: no cover
-                feed_error(world, "VA-CROWD", str(e))
-        feed_msg(world, "VA-CROWD", f"{n} camera messages")
-        _tripwires(world, prev_truth)
-    # ---- VA events
-    if not world.feeds["VA-EVENTS"]["outage"]:
-        cams = [c for c in world.d["cameras"].values() if c.get("status") != "offline" and not c.get("planned") and not c.get("live_source")]
-        if s.get("random_events", True):
-            for et, p in EVENT_RATES.items():
-                if rng.random() < p * (1.5 if s.get("mode") == "peak" else 0.6):
-                    pool = [c for c in cams if (c["type"] == "ANPR") == (et == "vehicle_intrusion")]
-                    if pool:
-                        c = rng.choice(pool)
-                        ev = event_at(world, c, et, round(rng.uniform(0.66, 0.95), 2))
-                        rules.on_event(world, ev)
-                        # VA engines often repeat an event for a few frames → exercise de-duplication
-                        if rng.random() < 0.5:
-                            world.scn.setdefault("repeat", []).append((world.tsec + 30, ev))
-        for due, ev in list(world.scn.get("repeat", [])):
-            if due <= world.tsec:
-                world.scn["repeat"].remove((due, ev))
-                rules.on_event(world, dict(ev, time=world.iso()))
-        feed_msg(world, "VA-EVENTS", "heartbeat")
+    # ---- crowd: zone densities come straight from the models (no video analytics in this edition)
+    feed_msg(world, "CROWD-MODEL", f"{len(world.truth)} zones")
+    _tripwires(world, prev_truth)
     # ---- traffic
     if not world.feeds["ITMS"]["outage"] and world.tick_n % 2 == 0:
         prof = dynamics.day_profile(hour, profile) * mode_mult
@@ -487,16 +430,9 @@ def inject(world, kind, params=None):
         world.scn.setdefault("reverse", {})
         for z in {zid, dynamics.UPSTREAM.get(zid, zid)}:
             world.scn["reverse"][z] = world.tsec
-        from ..services import agents
-        if agents.sim.get("active"):
-            n = agents.turn_back(world, zid)
-            return f"Turn-back at {zid}: about {n} people walk away from the ghat"
         return f"Flow reversal at {zid}: people walk away from the ghat"
     if kind == "end_reversal":
         world.scn.get("reverse", {}).clear()
-        from ..services import agents
-        if agents.sim.get("active"):
-            agents.calm()
         return "Flow back to normal"
     if kind == "end_surge":
         world.scn["surges"].clear()
@@ -507,6 +443,7 @@ def inject(world, kind, params=None):
         world.scn["conflict"][zid] = True
         return f"Counter-flow injected at {zid}"
     if kind in ("fall", "women_safety", "loitering", "abandoned_object", "watchlist_match", "vehicle_intrusion"):
+        raise ValueError("Camera events come from video analytics, which is not part of this edition")
         cid = p.get("camera_id")
         if not cid:
             pool = [c for c in world.d["cameras"].values() if (c["type"] == "ANPR") == (kind == "vehicle_intrusion")
@@ -538,7 +475,7 @@ def inject(world, kind, params=None):
         world.save("cameras", world.d["cameras"][cid])
         return f"{cid} {'offline' if p.get('offline', True) else 'online'}"
     if kind == "feed_outage":
-        fid = p.get("feed_id", "VA-CROWD")
+        fid = p.get("feed_id", "ITMS")
         world.feeds[fid]["outage"] = bool(p.get("on", True))
         return f"Feed {fid} outage {'ON' if world.feeds[fid]['outage'] else 'OFF'}"
     if kind == "traffic_jam":

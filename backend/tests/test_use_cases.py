@@ -19,24 +19,9 @@ def test_layers_and_live_density_p03(client, H, engine):
     rk = s["zones"]["Z-RK"]
     assert rk["d"] > 0 and 0 < rk["cov"] <= 100 and rk["cls"] in ("Normal", "Moderate", "High", "Critical")
     assert len(s["heat"]) > 1000
-    # camera offline → reduced coverage
-    client.post("/api/sim/inject", json={"kind": "camera_offline", "params": {"camera_id": "CAM-RK-01"}}, headers=H("operator"))
-    ticks(engine, 3)
-    s2 = client.get("/api/state", headers=H("operator")).json()
-    assert s2["zones"]["Z-RK"]["cov"] < rk["cov"] and "CAM-RK-01" in s2["offline_cams"]
-    client.post("/api/sim/inject", json={"kind": "camera_offline", "params": {"camera_id": "CAM-RK-01", "offline": False}}, headers=H("operator"))
-
-
-def test_va_webhook_ingest_and_dedup_uc12(client, H):
-    msg = {"camera_id": "CAM-RK-01", "time": "2027-08-31T05:10:00+05:30", "event_type": "crowd", "count": 300, "density": 2.2}
-    r = client.post("/api/ingest/va", json=msg, headers={"x-api-key": "sim-ingest-key"})
-    assert r.json()["accepted"] == 1
-    ev = {"camera_id": "CAM-LK-01", "time": "2027-08-31T05:10:00+05:30", "event_type": "abandoned_object", "confidence": 0.9}
-    r = client.post("/api/ingest/va", json=[ev, ev], headers={"x-api-key": "sim-ingest-key"})
-    a1, a2 = r.json()["results"][0]["alert"], r.json()["results"][1]["alert"]
-    assert a1 == a2                                              # merged duplicate within 60 s
-    assert client.get(f"/api/alerts/{a1}", headers=H("operator")).json()["count"] == 2
-    assert client.post("/api/ingest/va", json=msg).status_code == 401
+    # no video analytics: crowd comes from the models, cameras carry no counts
+    assert s["cams"] == {} and rk["cov"] == 100
+    assert abs(rk["d"] - round(engine.world.zone_state["Z-RK"]["smoothed"], 2)) < 1e-9
 
 
 def test_uc06_overcrowding_seven_steps(client, H, engine):
@@ -92,11 +77,10 @@ def test_uc06_overcrowding_seven_steps(client, H, engine):
 
 def test_uc08_medical(client, H, engine):
     op = H("operator")
-    r = client.post("/api/sim/inject", json={"kind": "fall", "params": {"zones": ["Z-NS"]}}, headers=op).json()
-    aid = r["message"].split("→ ")[-1]
-    a = client.get(f"/api/alerts/{aid}", headers=op).json()
-    assert a["water_edge"] and a["severity"] == "Critical"       # one severity higher at water edge
-    client.post(f"/api/alerts/{aid}/confirm", json={"confirm": True}, headers=op)
+    # camera events (fall detection) need video analytics – not in this edition; a helpline report is the entry point
+    assert client.post("/api/sim/inject", json={"kind": "fall", "params": {"zones": ["Z-NS"]}}, headers=op).status_code == 400
+    a = client.post("/api/medical/report", json={"lon": 73.7921, "lat": 20.0080, "source": "Helpline", "description": "person collapsed"}, headers=op).json()
+    aid = a["id"]
     res = client.post(f"/api/alerts/{aid}/assign_nearest_medical", headers=op).json()
     assert res["medical_teams"] and res["ambulances"] and len(res["tasks"]) == 2
     cor = client.post(f"/api/alerts/{aid}/corridor", headers=op).json()
@@ -186,8 +170,8 @@ def test_uc11_risk(client, H):
 
 def test_uc12_filters(client, H):
     op = H("operator")
-    al = client.get("/api/alerts?status=all&type=abandoned_object", headers=op).json()
-    assert al and all(a["type"] == "abandoned_object" for a in al)
+    al = client.get("/api/alerts?status=all&type=medical", headers=op).json()
+    assert all(a["type"] == "medical" for a in al)
     tr = client.get("/api/alerts?status=all", headers=H("traffic")).json()
     assert all(a["owner_dept"] == "Traffic" for a in tr)
 
@@ -211,12 +195,12 @@ def test_p02_rules_p06_feeds_p07_forecast(client, H, engine):
     r = client.put("/api/rules/CR-02", json=cr2, headers=ad).json()
     assert r["version"] == 2 and "40%" in r["summary"]
     assert client.post("/api/rules/CR-02/rollback", headers=ad).json()["rise_pct"] == 50
-    client.post("/api/feeds/VA-CROWD/outage", json={"on": True}, headers=ad)
-    ticks(engine, 4)
+    client.post("/api/feeds/ITMS/outage", json={"on": True}, headers=ad)
+    ticks(engine, 6)
     f = client.get("/api/feeds", headers=ad).json()
-    assert [x for x in f["feeds"] if x["id"] == "VA-CROWD"][0]["status"] == "Stale"
-    assert client.get("/api/state", headers=ad).json()["zones"]["Z-RK"]["st"] is True
-    client.post("/api/feeds/VA-CROWD/outage", json={"on": False}, headers=ad)
+    assert [x for x in f["feeds"] if x["id"] == "ITMS"][0]["status"] == "Stale"
+    assert not any(x["id"].startswith("VA-") for x in f["feeds"])          # no video analytics feeds in this edition
+    client.post("/api/feeds/ITMS/outage", json={"on": False}, headers=ad)
     ticks(engine, 2)
     acc = client.get("/api/forecast_admin/accuracy", headers=ad).json()
     assert acc["by_engine"]["model"]["30"]["n"] > 0 and acc["by_engine"]["trend"]["30"]["mae"] is not None
@@ -303,7 +287,7 @@ def test_routing_p08(client, H):
 def test_assistant(client, H, engine):
     op = H("operator")
     r = client.post("/api/assistant/ask", json={"question": "How crowded is Ramkund Gate 2 now?"}, headers=op).json()
-    assert r["confidence"] >= 0.6 and r["proofs"] and r["highlights"]["cameras"], r
+    assert r["confidence"] >= 0.6 and r["proofs"], r
     r = client.post("/api/assistant/ask", json={"question": "Who is the man in the red shirt?"}, headers=op).json()
     assert "can't identify" in r["answer"]
     r = client.post("/api/assistant/ask", json={"question": "What is the SOP for a medical emergency at the ghat?"}, headers=op).json()

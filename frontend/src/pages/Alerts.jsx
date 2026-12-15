@@ -26,7 +26,6 @@ export default function Alerts() {
   const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString()
   const alerts = useAsync(() => api.get('/api/alerts?' + q), [q], 5000)
   const tasks = useAsync(() => api.get('/api/tasks?status=' + (f.status === 'open' ? 'open' : '')), [f.status], 5000)
-  const fa = useAsync(() => api.get('/api/false_alarms'), [], 15000)
   useEvent(['alert_new', 'alert_update'], () => alerts.reload())
   const rows = alerts.data || []
   const pins = useMemo(() => fc(rows.filter((a) => a.location).map((a) => pt(a.location[0], a.location[1], a))), [rows])
@@ -37,7 +36,7 @@ export default function Alerts() {
 
   return (
     <div className="page">
-      <PageHead title="Alerts & Tasks" desc="UC-12 camera alerts on the map: located on the ground (VA foot point through the P-09 homography, with an error radius), de-duplicated (60 s per camera) and routed to the owner department. R4 officers see their department's alerts and tasks. Emergencies reported by helpline, field staff or the Kumbh app SOS (API) enter the same flow."
+      <PageHead title="Alerts & Tasks" desc="Alerts raised by the twin (crowd, flood, traffic, queues) and reported emergencies, routed to the owner department. R4 officers see their department's alerts and tasks. Emergencies reported by helpline, field staff or the Kumbh app SOS (API) enter the same flow."
         actions={canReport && <button className="danger" onClick={() => { setTab('alerts'); setRep(rep ? null : { source: 'Helpline (108/112)', description: '', reporter: '', severity: 'High' }) }}>Report medical emergency</button>} />
       {rep && <Card title="Reported medical emergency (UC-08 SOP 2)">
         <div className="form">
@@ -52,7 +51,7 @@ export default function Alerts() {
           <span className="muted right" style={{ fontSize: 11 }}>Kumbh app SOS arrives via <code>POST /api/app/sos</code> (API only)</span>
         </div>
       </Card>}
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'alerts', label: `Alerts (${rows.length})` }, { id: 'tasks', label: `Tasks (${(tasks.data || []).length})` }, { id: 'fa', label: 'False alarms per camera' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'alerts', label: `Alerts (${rows.length})` }, { id: 'tasks', label: `Tasks (${(tasks.data || []).length})` }]} />
       {tab === 'alerts' && <>
         <div className="row">
           <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="open">Open</option><option value="all">All</option>{['Detected', 'Assigned', 'Responding', 'Resolved', 'Closed', 'Dismissed'].map((s) => <option key={s}>{s}</option>)}</select>
@@ -79,7 +78,6 @@ export default function Alerts() {
           { h: '', r: (t) => t.status === 'Pending' && <button className="sm" onClick={async () => { try { await api.post(`/api/tasks/${t.id}/assign`, {}); tasks.reload(); toast('Assigned nearest team', 'ok') } catch (e) { toast(e.message, 'danger') } }}>Assign nearest</button> },
         ]} /></Card>
       )}
-      {tab === 'fa' && <Card title="False alarms reported to the CV partner (per camera)"><Table rows={fa.data || []} rowKey={(r) => r.camera_id} cols={[{ h: 'Camera', k: 'camera_id' }, { h: 'False alarms', k: 'count' }]} empty="No false alarms dismissed yet" /></Card>}
       {sel && <AlertDrawer id={sel} onClose={() => setSel(null)} />}
     </div>
   )

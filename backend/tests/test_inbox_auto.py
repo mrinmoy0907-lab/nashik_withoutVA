@@ -25,10 +25,9 @@ def test_department_folder_is_arranged(tmp_path):
         assert by["GIS_Data/Toilet blocks.csv"]["folder"] == "tables"
         assert by["Reports/Plan.pdf"]["folder"] == "documents"
         assert not any(p.endswith((".dbf", ".shx", ".prj", "Thumbs.db")) for p in by)
-        assert all(i["status"] == "ready" for i in s["items"]), [i for i in s["items"] if i["status"] != "ready"]
-        assert len(inbox.cameras()) == 3
-        vids = {v["camera_label"]: v for v in inbox.videos()}
-        assert set(vids) == {"Ramkund East", "Towards Panchavati Karanja"} and all(v["located"] for v in vids.values())
+        assert all(i["status"] == "ready" for i in s["items"] if i["folder"] not in ("videos", "va_counts")), [i for i in s["items"] if i["status"] != "ready"]
+        assert all(i["status"] == "not used" for i in s["items"] if i["folder"] in ("videos", "va_counts"))   # no video analytics
+        assert len(inbox.cameras()) == 3 and inbox.videos() == []
         assert sorted(os.listdir(root)) == sorted(["GIS_Data", "Smart City CCTV videos_folderwise", "videos_distributed", "Reports",
                                                    "CCTV_Location_coordinates_58.xlsx", "Thumbs.db"])     # nothing written into it
     finally:

@@ -82,9 +82,7 @@ def describe_scenes(world):
     for a in world.d["alerts"].values():
         if a.get("camera_id") and world.tsec - a["created_tsec"] < 300 and a["type"] not in ("crowd",):
             recent_events.setdefault(a["camera_id"], []).append(a["type"].replace("_", " "))
-    for cid, cam in world.d["cameras"].items():
-        if not cam.get("priority") or cam.get("status") == "offline":
-            continue
+    for cid, cam in ():                               # scene descriptions need video analytics – not in this edition
         st = world.cam_state[cid]
         z = world.d["zones"].get(cam.get("zone_id") or "", {})
         lvl = _level(st["density"])
@@ -375,22 +373,18 @@ def _ask_rules(world, q, context):
         return "No available resource of that type.", 0.4, tools_used, proofs, highlights, None
     if place:
         st = _run_tool(world, "zone_status", {"place": place["id"]}, tools_used, proofs, highlights)
-        frames = _run_tool(world, "camera_frames", {"place": place["id"]}, tools_used, proofs, highlights)
-        fresh = [f for f in frames if f["fresh"] and f["online"]]
-        if st["stale"] or not fresh:
-            return f"Data for {st['zone']} is stale or no camera covering it is online.", 0.35, tools_used, proofs, highlights, None
-        conf = min(0.95, 0.55 + 0.4 * min(1.0, st["coverage_pct"] / 70) * (len(fresh) / max(len(frames), 1)))
+        if st["stale"]:
+            return f"Data for {st['zone']} is stale.", 0.35, tools_used, proofs, highlights, None
+        conf = 0.8                                     # crowd from the twin's models (no video analytics in this edition)
         where = world.d["gates"][place["id"]]["name"] if place["kind"] == "gate" else place["id"] if place["kind"] == "camera" else st["zone"]
-        cams_density = np.mean([f["density"] for f in fresh])
         if re.search(r"forecast|will|next|later|critical in|predict", ql):
             fc = st.get("forecast_30") or {}
             answer = (f"{st['zone']} is {st['class']} now ({st['density']} p/m²). Forecast in 30 min: {fc.get('p50', '—')} p/m² "
                       f"(range {fc.get('p10', '—')}–{fc.get('p90', '—')})" + (f"; critical in about {st['time_to_critical_min']} min." if st.get('time_to_critical_min') is not None else "; not expected to reach critical in 90 min."))
         else:
-            desc = next((f["description"] for f in fresh if f.get("description")), None)
-            answer = (f"{where}: {st['class']} – about {cams_density:.1f} people/m² in camera view, zone {st['density']} p/m² "
-                      f"(≈{st['count']} people, trend {st['trend10_pct']:+.0f}% in 10 min, coverage {st['coverage_pct']}%). "
-                      + (f"Scene: {desc}" if desc else "") + f" Based on {len(fresh)} camera(s) at {world.iso()[11:19]}.")
+            answer = (f"{where}: {st['class']} – {st['density']} people/m² "
+                      f"(≈{st['count']} people, trend {st['trend10_pct']:+.0f}% in 10 min). "
+                      f"From the twin's crowd model at {world.iso()[11:19]}.")
         if "draft alert" in ql or "raise alert" in ql:
             draft = {"kind": "alert", "label": "Draft crowd alert", "data": {"zone_id": place["zone_id"], "title": f"Operator alert: crowd at {st['zone']}", "severity": "High"}}
         return answer, conf, tools_used, proofs, highlights, draft

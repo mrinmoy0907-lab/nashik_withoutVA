@@ -67,38 +67,7 @@ async def cameras(user=Depends(current_user)):
 
 @router.get("/api/inbox/videos")
 async def videos(user=Depends(current_user)):
-    from ..services import videova
-    out = []
-    feeds = videova.feeds
-    for v in inbox.videos():
-        d = dict(v)
-        f = feeds.get(inbox.feed_id(v["id"]))
-        d["counting"] = inbox.counting(v["id"])
-        if f:
-            d["feed"] = {k: f.get(k) for k in ("status", "error", "warning", "count", "camera_id", "frames")}
-            cid = f.get("camera_id")
-            st = engine.world.cam_state.get(cid) if cid else None
-            if st:
-                d["feed"]["density"] = round(st.get("density") or 0, 3)
-                d["feed"]["count"] = st.get("count")
-        out.append(d)
-    return {"videos": out, "auto": inbox.AUTO_VIDEO_FEEDS}
-
-
-@router.post("/api/inbox/videos/{vid}/count")
-async def count(vid: str, on: bool = Body(True, embed=True), user=Depends(require("R8", "R7", "R2", "R1"))):
-    from ..services import videova
-    if on:
-        await asyncio.to_thread(inbox.count_video, engine.world, vid)
-    else:
-        p = os.path.join(videova.VIDEO_DIR, f"{inbox.feed_id(vid)}.json")
-        if os.path.exists(p):
-            os.remove(p)
-        await asyncio.to_thread(videova.start, engine.world)
-    f = videova.feeds.get(inbox.feed_id(vid)) or {}
-    if on and f.get("status") == "error":
-        raise HTTPException(400, f.get("error") or "Counting could not start for this video")
-    return {"counting": on, "feed": {k: f.get(k) for k in ("status", "error", "warning", "camera_id")}}
+    return {"videos": [], "auto": 0, "note": "This edition has no video analytics."}
 
 
 @router.post("/api/inbox/videos/{vid}/place")

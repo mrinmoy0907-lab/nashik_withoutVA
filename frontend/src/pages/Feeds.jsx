@@ -35,9 +35,6 @@ export default function Feeds() {
           {d.data.events.map((e, i) => <div key={i} style={{ fontSize: 12 }}>{e.text}</div>)}
         </Card> : <div className="empty">Select a feed</div>}
       </div>
-      <Card title="Agreed camera event format (IF-08)"><pre className="mono" style={{ fontSize: 12, margin: 0, whiteSpace: 'pre-wrap' }}>{`POST /api/ingest/va   (header x-api-key)
-{ "camera_id": "CAM-RK-01", "time": "2027-08-31T07:05:00+05:30", "event_type": "crowd" | "fall" | "abandoned_object" | …,
-  "count": 312, "density": 2.4, "bbox": [x, y, w, h], "confidence": 0.91, "snapshot_url": "…", "direction_deg": 170 }`}</pre></Card>
     </div>
   )
 }

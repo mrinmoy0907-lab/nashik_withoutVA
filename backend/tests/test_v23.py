@@ -31,36 +31,6 @@ def test_p09_calibration_flow(client, H, engine):
     assert exp["tripwires"] and exp["cameras"][0]["homography_img2ground_epsg32643_local"]
 
 
-def test_p03_ptz_off_preset_and_low_confidence(client, H, engine):
-    op = H("operator")
-    w = engine.world
-    cid = next(c for c, cam in w.d["cameras"].items() if cam.get("zone_id") == "Z-RK" and cam.get("calib_status") == "Calibrated")
-    before = client.get("/api/state", headers=op).json()["zones"]["Z-RK"]["cov"]
-    client.post(f"/api/calibration/{cid}/preset", json={"on_preset": False}, headers=op)
-    ticks(engine, 2)
-    after = client.get("/api/state", headers=op).json()["zones"]["Z-RK"]
-    assert after["cov"] < before and "lc" in after
-    client.post(f"/api/calibration/{cid}/preset", json={"on_preset": True}, headers=op)
-
-
-def test_va_webhook_foot_point_and_tripwire(client, H, engine):
-    op = H("operator")
-    w = engine.world
-    from app.engine import simulator
-    cam = next(c for c in w.d["cameras"].values() if c.get("zone_id") == "Z-RK" and c.get("calib_status") == "Calibrated")
-    ev = simulator.event_at(w, cam, "abandoned_object", 0.9)
-    assert "bbox" in ev
-    ev = {k: v for k, v in ev.items() if k in ("camera_id", "time", "event_type", "confidence", "bbox")}
-    r = client.post("/api/ingest/va", json=ev, headers={"x-api-key": "sim-ingest-key"}).json()
-    a = client.get(f"/api/alerts/{r['results'][0]['alert']}", headers=op).json()
-    assert a["location_method"].startswith("foot point") and a["error_radius_m"] > 0
-    g = next(g for g in w.d["gates"].values() if (g.get("tripwire") or {}).get("camera_id"))
-    tw = {"camera_id": g["tripwire"]["camera_id"], "gate_id": g["id"], "time": "2027-08-31T06:00:00+05:30", "event_type": "line_crossing",
-          "count_in": 120, "count_out": 30, "period_s": 30}
-    assert client.post("/api/ingest/va", json=tw, headers={"x-api-key": "sim-ingest-key"}).json()["accepted"] == 1
-    assert client.get("/api/state", headers=op).json()["gate_flow"][g["id"]]["in_total"] >= 120
-
-
 def test_water_level_layer(client, H, engine):
     ad, pl = H("admin"), H("planner")
     base = client.get("/api/water", headers=pl).json()
@@ -126,10 +96,8 @@ def test_reported_medical_and_app_sos(client, H, engine):
 
 def test_corridor_clipped(client, H, engine):
     op = H("operator")
-    r = client.post("/api/sim/inject", json={"kind": "fall", "params": {"zones": ["Z-RK"]}}, headers=op).json()
-    aid = r["message"].split("→ ")[-1]
-    a = client.get(f"/api/alerts/{aid}", headers=op).json()
-    assert a["water_edge"] and a["location_method"].startswith("foot point")
+    a = client.post("/api/medical/report", json={"lon": 73.7921, "lat": 20.0080, "source": "Helpline", "description": "person collapsed"}, headers=op).json()
+    aid = a["id"]
     client.post(f"/api/alerts/{aid}/assign_nearest_medical", headers=op)
     cor = client.post(f"/api/alerts/{aid}/corridor", headers=op).json()
     from shapely.geometry import shape

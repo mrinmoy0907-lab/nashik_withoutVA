@@ -7,11 +7,10 @@ node_modules/
 *.db
 *.db-journal
 
-# live video feeds: keep the instructions, never the videos or local camera files
-video_feeds/*
-!video_feeds/README.md
-!video_feeds/example-camera.json.off
 
 # data folders: real department data stays on the server, never in git
 kumbh_data/*
 !kumbh_data/README.md
+
+backend/.venv
+frontend/node_modules

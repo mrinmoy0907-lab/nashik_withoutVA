@@ -1,4 +1,9 @@
-"""P-03 Live crowd density and heatmap (FRS v2.3).
+"""P-03 Live crowd density and heatmap – edition without video analytics.
+
+Crowd per zone comes from the twin's models (see aggregate). The camera-message ingest below is kept only as the
+documented interface for a future VA integration; nothing in this edition calls it.
+
+Original camera pipeline (for reference):
 
 VA crowd message per camera (agreed schema) → the camera's calibrated monitored area from P-09
 (ground projection of the VA counting ROI ∩ walkable area ∩ effective counting range; never the
@@ -75,56 +80,25 @@ def ingest_tripwire(world, msg):
 
 
 def aggregate(world):
-    stale_after = world.settings.get("stale_factor", 2) * 30
-    fresh = {cid for cid, st in world.cam_state.items()
-             if st["last"] is not None and world.tsec - st["last"] <= stale_after and world.d["cameras"][cid].get("status") != "offline"}
+    """Crowd per zone from the twin's models (this edition has no video analytics).
+
+    The ground-truth crowd model (zone dynamics, chain model for the POC corridor, queue and holding models) gives
+    the people per m² of every zone. The whole walkable area of the zone counts as covered (source: model), the heat
+    surface is shaped by water-edge proximity, and the 10-min trend, class and expected walking direction follow."""
+    import random
     heat = []
-    floor = world.settings.get("coverage_floor_pct", 50)
+    rnd = random.Random(world.tick_n)
     for zid, g in world.grid.items():
         zs = world.zone_state[zid]
         n = len(g["x"])
         if n == 0:
             continue
-        g["vals"] = np.full(n, np.nan)
-        ssum = np.zeros(n)
-        cnt = np.zeros(n)
-        vx = vy = wsum = 0.0
-        spread_w = spread_sum = 0.0
-        zs["local_max"], zs["local_cam"] = 0.0, None        # worst camera view of the zone (hotspot)
-        for cid, mask in g["cover"]:
-            if cid not in fresh:
-                continue
-            cd = world.cam_state[cid]["density"]
-            if cd > zs["local_max"] and (world.d["cameras"][cid].get("monitored_area_m2") or 0) >= 150:
-                zs["local_max"], zs["local_cam"] = round(cd, 2), cid
-            pxy = world.cam_state[cid].get("pts_xy")
-            if pxy is not None:
-                d = np.zeros(n)
-                d[mask] = _kde(g["x"][mask], g["y"][mask], pxy) * world.cam_state[cid].get("pt_w", 1.0)
-            else:
-                d = world.cam_state[cid]["density"]
-            ssum += mask * d
-            cnt += mask
-            w = world.cam_state[cid]["count"] + 1
-            a = math.radians(world.cam_state[cid]["dir"])
-            vx += w * math.sin(a)
-            vy += w * math.cos(a)
-            wsum += w
-            if world.cam_state[cid].get("spread_measured"):
-                spread_sum += w * world.cam_state[cid]["spread"]
-                spread_w += w
-        covered = cnt > 0
-        cov = float(covered.mean())
-        zs["coverage"] = round(cov * 100, 1)
-        zs["low_conf"] = zs["coverage"] < floor
-        zs["covered_m2"] = round(float(covered.sum()) * GRID_M ** 2, 0)
-        if not covered.any():
-            if zs["last_update"] is None or world.tsec - zs["last_update"] > stale_after:
-                zs["stale"] = True
-            continue
-        vals = ssum[covered] / cnt[covered]
-        g["vals"][covered] = vals
-        dens = float(vals.mean())            # = Σ(density × cell area) over the union ÷ covered area
+        dens = max(0.0, float(world.truth.get(zid, 0.0)))
+        g["vals"] = np.full(n, dens)
+        zs["local_max"], zs["local_cam"] = 0.0, None
+        zs["coverage"], zs["low_conf"] = 100.0, False
+        zs["covered_m2"] = round(n * GRID_M ** 2, 0)
+        zs["source"] = "model"
         zs["density"] = dens
         zs["smoothed"] = dens if zs["last_update"] is None else 0.5 * dens + 0.5 * zs["smoothed"]
         z = world.d["zones"][zid]
@@ -132,30 +106,30 @@ def aggregate(world):
         zs["cls"] = world.classify(zid, zs["smoothed"])
         zs["stale"] = False
         zs["last_update"] = world.tsec
-        # counter-flow: measured mixing of directions inside each camera view when the feed reports it (walkers,
-        # tracked video); otherwise cameras of the zone pointing opposite ways (legacy VA heuristic)
-        zs["flow_conflict"] = (round(spread_sum / spread_w, 2) if spread_w > 0 else
-                               round(1 - math.hypot(vx, vy) / wsum, 2) if wsum > 0 else 0.0)
-        _flow_direction(world, zid, zs, vx, vy, wsum)
+        # walking direction: towards the ghat / temple; scenario injections (counter-flow, turn-back) change it
+        exp = world.zone_flow.get(zid, 0.0)
+        conflict = zid in world.scn.get("conflict", {})
+        d = (exp + 180) % 360 if zid in world.scn.get("reverse", {}) else exp
+        w = zs["count"] + 1
+        if conflict:
+            vx = w * 0.4 * math.sin(math.radians(d))
+            vy = w * 0.4 * math.cos(math.radians(d))
+        else:
+            vx, vy = w * math.sin(math.radians(d)), w * math.cos(math.radians(d))
+        zs["flow_conflict"] = 0.6 if conflict else round(0.15 + rnd.uniform(0, 0.05), 2)
+        _flow_direction(world, zid, zs, vx, vy, w)
         zs["hist"].append((world.tsec, round(zs["smoothed"], 3)))
         past = next((v for ts, v in reversed(zs["hist"]) if ts <= world.tsec - 600), None)
         zs["trend10"] = ((zs["smoothed"] - past) / past * 100) if past and past > 0.05 else 0.0
-        # heat surface: per grid value shaped by water-edge proximity, normalised to keep the zone mean
-        # (cells measured from detected positions keep their own shape)
-        ew = g["edge_w"][covered]
-        shaped = vals * ew / max(ew.mean(), 1e-6)
-        point_cells = np.zeros(n, bool)
-        for cid, mask in g["cover"]:
-            if cid in fresh and world.cam_state[cid].get("pts_xy") is not None:
-                point_cells |= mask
-        shaped = np.where(point_cells[covered], vals, shaped)
-        lon = g["lon"][covered]
-        lat = g["lat"][covered]
-        for i in range(len(shaped)):
-            heat.append((float(lon[i]), float(lat[i]), round(float(shaped[i]), 2)))
+        ew = g["edge_w"]
+        shaped = g["vals"] * ew / max(float(ew.mean()), 1e-6)
+        for i in range(n):
+            if shaped[i] > 0.02:
+                heat.append((float(g["lon"][i]), float(g["lat"][i]), round(float(shaped[i]), 2)))
+        zs["est"] = None
     world.heat = heat
-    world.people = [p for cid, st in world.cam_state.items() if cid in fresh for p in (st.get("points") or [])][:3000]
-    _fill_whole_area(world)
+    world.heat_est = []
+    world.people = []
     _edge_density(world)
 
 
@@ -294,6 +268,5 @@ def _edge_density(world):
 
 
 def apply_feed_staleness(world):
-    if world.feeds.get("VA-CROWD", {}).get("status") == "Stale":
-        for zs in world.zone_state.values():
-            zs["stale"] = True
+    """No camera feed in this edition – zone crowd always comes from the models."""
+    return None

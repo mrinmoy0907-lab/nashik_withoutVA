@@ -17,9 +17,8 @@ const PALETTE = ['#e74c3c', '#e67e22', '#9b59b6', '#3498db', '#16a085', '#2ecc71
 export default function PocM0() {
   const { layers: L, toast, state } = useLive()
   const camOf = (id) => {
-    const z = state?.zones?.[id]; const cs = Object.values(state?.cams || {}).filter((c) => c.z === id)
-    if (!z && !cs.length) return null
-    return { d: z?.d, n: cs.filter((c) => c.ok).length, t: cs.length, cnt: cs.reduce((a, c) => a + (c.ok ? c.n : 0), 0) }
+    const z = state?.zones?.[id]
+    return z ? { d: z.d } : null
   }
   const d = useAsync(() => api.get('/api/poc/m0'), [], 15000)
   const b = useAsync(() => api.get('/api/poc/buses'), [], 10000)
@@ -54,7 +53,7 @@ export default function PocM0() {
       const id = f.properties.id
       const v = q1.ghats[id] || q1.holding[id]
       const cm = camOf(id)
-      return { ...f, properties: { ...f.properties, pct: v.pct, people: v.people, cap: v.capacity, c: pctColor(v.pct), cam: cm ? `Cameras ${cm.n}/${cm.t} live · ${n0(cm.cnt)} people seen · ${cm.d != null ? cm.d.toFixed(2) : '–'} p/m² measured` : 'No camera covers this area' } }
+      return { ...f, properties: { ...f.properties, pct: v.pct, people: v.people, cap: v.capacity, c: pctColor(v.pct), cam: cm && cm.d != null ? `Zone density ${cm.d.toFixed(2)} p/m² (crowd model)` : 'Crowd model' } }
     }) } : null
     // buses on the road at their GPS position; buses standing at the OP / IP bays spread over the bay area around the stop
     const atStop = (r, i) => { if ([1, 4, 6].includes(r[2])) return [r[0], r[1]]; const a = i * 2.39996, d = 0.00012 * Math.sqrt(i % 400); return [r[0] + d * Math.cos(a) * 1.15, r[1] + d * Math.sin(a)] }
@@ -75,7 +74,7 @@ export default function PocM0() {
         tooltip: (p) => `<b>${p.id} · ${p.name}</b><br>${n0(p.people)} people · ${p.dn} p/m² · ${p.width_m} m wide` },
       { id: 'poc-arrows', type: 'fill', data: arrows, paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.95, 'fill-outline-color': '#fff' } },
       zones && { id: 'poc-zones', type: 'fill', data: zones, paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.55 }, onClick: click,
-        tooltip: (p) => `<b>${p.name}</b><br>${n0(p.people)} people · ${p.pct}% of safe capacity (${n0(p.cap)})<br><span style="opacity:.8">📷 ${p.cam}</span><br>click for trend & forecast` },
+        tooltip: (p) => `<b>${p.name}</b><br>${n0(p.people)} people · ${p.pct}% of safe capacity (${n0(p.cap)})<br><span style="opacity:.8">${p.cam}</span><br>click for trend & forecast` },
       buses && { id: 'poc-bus', type: 'circle', data: buses, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 4.5], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 0.6 },
         tooltip: (p) => `<b>MSRTC shuttle</b> · ${BUS[p.s][0]}<br>${Math.round(p.load)} on board` },
       { id: 'poc-pts', type: 'circle', data: pts, paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#c0392b', 'circle-stroke-width': 2.5 }, tooltip: (p) => `<b>${p.name}</b>` },
@@ -129,7 +128,7 @@ export default function PocM0() {
   const open = bn.filter((r) => r.task)
   const nx = (a.q3 || [])[0]
   const wf = [
-    { k: 'DETECT', x: 'Cameras, parking counts and shuttle GPS are read every 30 seconds. Any road, gate or walkway that is getting too full is flagged here.', value: `${nLv('Act')} act · ${nLv('Watch')} watch`, sub: bn[0] ? `highest load: ${bn[0].name} ${Math.round(bn[0].score * 100)}%` : '', state: 'done',
+    { k: 'DETECT', x: 'Parking counts, shuttle GPS and the crowd model are read every 30 seconds. Any road, gate or walkway that is getting too full is flagged here.', value: `${nLv('Act')} act · ${nLv('Watch')} watch`, sub: bn[0] ? `highest load: ${bn[0].name} ${Math.round(bn[0].score * 100)}%` : '', state: 'done',
       action: { label: 'Bottlenecks', x: 'Opens the list of crowded spots, worst first, and zooms the map to the worst one.', onClick: () => { setTab('bottle'); bn[0] && go(bn[0].id) } } },
     { k: 'CONNECT', x: 'Links every stage of the pilgrim journey – highway, Outer parking, shuttle, Inner parking, walk to the ghat – so a jam in one place shows its effect on the next.', value: `${Math.round(a.q2.total_min)} min NH → ghat`, sub: `OP ${q1.op.pct}% · IP ${n0(q1.ip.pilgrims)} · ${n0(q1.op.pilgrims_waiting)} waiting to board`, state: 'done' },
     { k: 'FORESEE', x: 'Looks 3 hours ahead and tells you which place will fill up first and when.', value: nx ? `${nx.name}` : 'nothing fills in 3 h', sub: nx ? (nx.min_to_100 != null ? `full in ${nx.min_to_100} min` : nx.min_to_90 != null ? `90% in ${nx.min_to_90} min` : `peak ${nx.peak_pct}%`) : '', state: 'done',
@@ -149,7 +148,7 @@ export default function PocM0() {
         <Kpi x="MSRTC buses now running between Outer and Inner parking, and how many pilgrims are on board." label="Shuttles on the road" value={n0(q1.shuttle.to_ip + q1.shuttle.to_op)} sub={`${n0(q1.shuttle.pilgrims_on_board)} on board · ${q1.shuttle.held_j1} held at incident`} />
         <Kpi x="Pilgrims dropped at Inner parking, and those waiting for a bus back." label="Inner Parking" value={n0(q1.ip.pilgrims)} sub={`${n0(q1.ip.waiting_return)} waiting to return`} />
         <Kpi x="People waiting in holding areas before they are let on to the ghats, and how full each area is." label="Holding areas" value={n0(hoTot)} sub={Object.entries(q1.holding).map(([k, v]) => `${k} ${v.pct}%`).join(' · ')} />
-        <Kpi x="People on the ghats now. The density figures are people per square metre, measured by the cameras." label="On the ghats" value={n0(ghTot)} sub={Object.values(q1.ghats).map((g) => `${g.density} p/m²`).join(' · ')} />
+        <Kpi x="People on the ghats now. The density figures are people per square metre, from the twin's crowd model." label="On the ghats" value={n0(ghTot)} sub={Object.values(q1.ghats).map((g) => `${g.density} p/m²`).join(' · ')} />
         <Kpi x="How long a pilgrim takes from the highway to the ghat right now, including parking, waiting for a bus and walking." label="NH → ghat, door to door" value={`${Math.round(a.q2.total_min)} min`} sub={`walking ${Math.round(walkMin)} min`} />
       </div>
       <Workflow steps={wf} />
@@ -175,10 +174,10 @@ export default function PocM0() {
           </Card>
         </div>
         <div className="col">
-          <Tabs value={tab} onChange={setTab} tabs={[{ id: 'status', label: 'Live status', x: 'Numbers for every stage right now: vehicles, buses, pilgrims and camera density.' }, { id: 'bottle', label: 'Bottlenecks', x: 'Crowded spots ranked worst first, with the action to take and a button to send it.' }, { id: 'fill', label: 'Time to fill', x: 'For each place, when it will reach 90% and 100% in the next 3 hours.' }, { id: 'routes', label: 'Walking routes', x: 'Each stretch of the walking route: how many people are on it and how crowded it is.' }]} />
+          <Tabs value={tab} onChange={setTab} tabs={[{ id: 'status', label: 'Live status', x: 'Numbers for every stage right now: vehicles, buses, pilgrims and zone density.' }, { id: 'bottle', label: 'Bottlenecks', x: 'Crowded spots ranked worst first, with the action to take and a button to send it.' }, { id: 'fill', label: 'Time to fill', x: 'For each place, when it will reach 90% and 100% in the next 3 hours.' }, { id: 'routes', label: 'Walking routes', x: 'Each stretch of the walking route: how many people are on it and how crowded it is.' }]} />
           {tab === 'status' && <>
             <Card title="Vehicles and pilgrims by node" flush>
-            <div className="hint" style={{ padding: '0 12px 6px' }}>Click a row to see it on the map and its 3-hour forecast. Camera density = people counted ÷ ground the cameras see.</div>
+            <div className="hint" style={{ padding: '0 12px 6px' }}>Click a row to see it on the map and its 3-hour forecast. Zone density = people ÷ usable area, from the crowd model.</div>
               <Table selected={focus} rowKey={(r) => r.id} onRow={(r) => go(r.id)} rows={[
                 { id: 'NH', k: 'Mumbai NH link', v: `${n0(q1.nh.vehicles)} vehicles`, s: q1.nh.queue_km ? `${q1.nh.queue_km} km queue` : 'flowing' },
                 { id: 'OP', k: 'Outer Parking', v: `${n0(q1.op.total)} vehicles (${q1.op.pct}%)`, s: Object.entries(q1.op.vehicles).map(([t, n]) => `${t} ${n0(n)}`).join(' · ') },
@@ -187,7 +186,7 @@ export default function PocM0() {
                 ...Object.entries(q1.holding).map(([id, h]) => ({ id, k: L?.zones?.features.find((f) => f.properties.id === id)?.properties.name || id, v: `${n0(h.people)} pilgrims`, s: `${h.pct}% of ${n0(h.capacity)}`, cam: camOf(id) })),
                 ...Object.entries(q1.ghats).map(([id, g]) => ({ id, k: L?.zones?.features.find((f) => f.properties.id === id)?.properties.name || id, v: `${n0(g.people)} pilgrims`, s: `${g.density} p/m² · ${g.pct}% of safe`, cam: camOf(id) })),
               ]} cols={[{ h: 'Node', r: (r) => <b>{r.k}</b> }, { h: 'Now', r: (r) => r.v }, { h: '', r: (r) => <span className="muted">{r.s}</span> },
-                { h: 'Camera density', r: (r) => (r.cam ? <span data-explain={`Measured by ${r.cam.n} of ${r.cam.t} cameras: people counted ÷ ground each camera sees, averaged over the area.`}><b>{r.cam.d != null ? r.cam.d.toFixed(2) : '–'}</b> <span className="muted">p/m² · {r.cam.n}/{r.cam.t} cams</span></span> : <span className="muted">—</span>) }]} />
+                { h: 'Zone density', r: (r) => (r.cam?.d != null ? <span data-explain="Density of the whole zone from the twin's crowd model."><b>{r.cam.d.toFixed(2)}</b> <span className="muted">p/m²</span></span> : <span className="muted">—</span>) }]} />
             </Card>
             <Card title="Travel time and queues">
               <Table rows={a.q2.legs} rowKey={(r) => r.leg} cols={[{ h: 'Leg', r: (r) => r.leg }, { h: 'Minutes', r: (r) => <b>{n1(r.minutes)}</b> }, { h: '', r: (r) => <span className="muted">{r.note}</span> }]} />

@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse
 from ..auth import current_user, require
 from ..engine import ops
 from ..engine.loop import engine
-from ..poc import counts, demand as DM, flood, layout as LY, m0, registers as RG, scenarios as SC
+from ..poc import demand as DM, flood, layout as LY, m0, registers as RG, scenarios as SC
 
 router = APIRouter()
 OPS = ("R2", "R3", "R7")
@@ -238,27 +238,6 @@ async def poc_sensitivity(scenario: str = "m1", user=Depends(current_user)):
     return m0.plain(SC.sensitivity(w, scenario))
 
 
-@router.get("/api/poc/counts")
-async def poc_counts(user=Depends(current_user)):
-    return m0.plain(counts.summary(_w()))
-
-
-@router.post("/api/poc/counts")
-async def poc_counts_save(body: dict, user=Depends(require(*OPS))):
-    w = _w()
-    cid = body.get("camera_id")
-    if cid not in w.d["cameras"]:
-        raise HTTPException(400, "Unknown camera")
-    try:
-        hand = int(body.get("hand"))
-    except (TypeError, ValueError):
-        raise HTTPException(400, "Enter the hand count as a whole number")
-    counts.save_hand(w, cid, hand, user)
-    ops.audit(w, user, "poc.count", "camera", cid, None, {"hand": hand})
-    return m0.plain(counts.summary(w))
-
-
-# ----------------------------------------------------------------------------------------------- explainer
 @router.get("/api/poc/doc/{name}.html", response_class=HTMLResponse)
 async def poc_doc(name: str, user=Depends(current_user)):
     """In-portal documents: click-by-click user journeys and the FRS / department journeys."""

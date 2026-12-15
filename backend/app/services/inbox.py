@@ -981,79 +981,12 @@ def scan():
                     log.warning("table %s: %s", rel, e)
                     items.append(_item(rel, path, folder, "table", "error", _why(e)))
 
-        # -- videos
-        over = _overrides()
-        state["progress"] = "Videos"
-        for path, rel in _walk("videos"):
-            ext = os.path.splitext(path)[1].lower()
-            if ext in TABLE_EXT and not os.path.basename(path).lower().startswith("readme"):
-                items.append(_item(rel, path, "videos", "other", "not used", "Camera lists go in the 'cameras' folder."))
-                continue
-            if ext not in VIDEO_EXT:
-                items.append(_item(rel, path, "videos", "other", "not used", "Not a video file."))
-                continue
-            iid = _id(rel)
-            parts = rel.split("/")
-            m = VID_NAME.match(os.path.splitext(parts[-1])[0])
-            parent = parts[-2] if len(parts) > 2 or (len(parts) == 2 and parts[0].lower() != "videos") else None
-            if parent and GENERIC_VIDEO_DIR.search(parent) and not (len(parts) > 2 and parts[0].lower() == "videos"):
-                parent = None                              # "CCTV videos", "videos_distributed" … are not camera names
-            label = (m.group("cam") if m else None) or parent or _nice(parts[-1])
-            if len(parts) > 2 and parts[0].lower() == "videos" and m is None:
-                label = parts[-2]
-            sig = _sig(path)
-            pr = _read("probe", iid, sig)
-            if pr is None:
-                state["progress"] = f"Video: {parts[-1]}"
-                pr = _probe(path)
-                _write("probe", iid, sig, pr)
-            cam, score = _match(label.strip(), cameras)
-            place = over.get(iid)
-            if place and place.get("camera"):
-                cam = next((c for c in cameras if c["id"] == place["camera"]), cam)
-                score = 1.0
-            v = {"id": iid, "file": parts[-1], "path": rel, "camera_label": label.strip(), "start": _when(m.group("s")) if m else None,
-                 "end": _when(m.group("e")) if m and m.group("e") else None, "size": os.path.getsize(path), "probe": pr,
-                 "web": ext in (".mp4", ".webm", ".m4v") and pr.get("codec", "") in ("avc1", "h264", "x264", "vp80", "vp90", "vp09", ""),
-                 "camera": cam["id"] if cam else None, "camera_name": cam["name"] if cam else None, "match": score,
-                 "lon": (place or {}).get("lon") or (cam or {}).get("lon"), "lat": (place or {}).get("lat") or (cam or {}).get("lat")}
-            v["located"] = v["lon"] is not None
-            videos[iid] = v
-            items.append(_item(rel, path, "videos", "video", "ready" if pr.get("ok") else "error",
-                               None if pr.get("ok") else "The video could not be opened. Try MP4 (H.264).",
-                               video=iid, camera=v["camera_name"], located=v["located"]))
-
-        # -- VA counts
+        # -- videos and VA counts: this edition has no video analytics – the files are listed, not read
         va = {}
-        for path, rel in _walk("va_counts"):
-            ext = os.path.splitext(path)[1].lower()
-            if ext not in (".csv", ".xlsx"):
-                items.append(_item(rel, path, "va_counts", "other", "not used", "VA counts must be CSV (or .xlsx)."))
-                continue
-            try:
-                sheets = read_table(path)
-                n = 0
-                for s in sheets:
-                    cols = s["columns"]
-                    cc = next((c for c in cols if re.search(r"camera|cam|device|channel|source", c, re.I)), None)
-                    nc = next((c for c in cols if re.search(r"^(count|people|persons?|head ?count|crowd|total)", c.strip(), re.I)), None)
-                    tc = next((c for c in cols if re.search(r"time|date|stamp", c, re.I)), None)
-                    ac = next((c for c in cols if re.search(r"area", c, re.I)), None)
-                    dc = next((c for c in cols if re.search(r"dens", c, re.I)), None)
-                    if not cc or not (nc or dc):
-                        raise ValueError("Columns needed: camera and count (or density)")
-                    for r in s["rows"]:
-                        cam = str(r.get(cc) or "").strip()
-                        if not cam:
-                            continue
-                        va.setdefault(cam, []).append({"t": str(r.get(tc) or ""), "count": _num(r.get(nc)) if nc else None,
-                                                       "area": _num(r.get(ac)) if ac else None, "density": _num(r.get(dc)) if dc else None})
-                        n += 1
-                for k in va:
-                    va[k].sort(key=lambda x: x["t"])
-                items.append(_item(rel, path, "va_counts", "table", "ready", None, n=n, cameras=len(va)))
-            except Exception as e:
-                items.append(_item(rel, path, "va_counts", "table", "error", _why(e)))
+        NO_VA = "Not used – this edition of the portal has no video analytics."
+        for folder in ("videos", "va_counts"):
+            for path, rel in _walk(folder):
+                items.append(_item(rel, path, folder, "other", "not used", NO_VA))
 
         # -- documents
         for path, rel in _walk("documents"):
@@ -1256,45 +1189,16 @@ def feed_id(vid):
 
 
 def count_video(world, vid, start=True):
-    """Hand a clip to video analytics: people counted → density at the camera's place (same path as live VA)."""
-    from . import videova
-    v = video(vid)
-    if not v["located"]:
-        raise ValueError("Place this camera on the map first (its location was not found in the camera list)")
-    spec = {"name": v["camera_name"] or v["camera_label"], "video": file_path(vid), "lon": v["lon"], "lat": v["lat"],
-            "height_m": 8, "azimuth_deg": 0, "tilt_deg": 30, "hfov_deg": 70, "counting_range_m": 35}
-    videova.save_feed(feed_id(vid), spec)
-    if start:
-        videova.start(world)
-    return feed_id(vid)
+    raise ValueError("Video analytics is not part of this edition")
 
 
 def counting(vid):
-    from . import videova
-    return os.path.exists(os.path.join(videova.VIDEO_DIR, f"{feed_id(vid)}.json"))
+    return False
 
 
 def auto_count(world):
-    """'Keep the data and it runs': the first located clip per camera is counted automatically (up to AUTO_VIDEO_FEEDS)."""
-    from . import videova
-    if AUTO_VIDEO_FEEDS <= 0 or not videova.available():
-        return 0
-    have = sum(1 for v in _videos.values() if counting(v["id"]))
-    seen, n = set(), 0
-    for v in videos():
-        if have + n >= AUTO_VIDEO_FEEDS:
-            break
-        key = v["camera"] or v["camera_label"]
-        if not v["located"] or key in seen or not v["probe"].get("ok"):
-            continue
-        seen.add(key)
-        if any(counting(x["id"]) for x in _videos.values() if (x["camera"] or x["camera_label"]) == key):
-            continue
-        count_video(world, v["id"], start=False)
-        n += 1
-    if n:
-        videova.start(world)
-    return n
+    """No video analytics in this edition – nothing is counted."""
+    return 0
 
 
 # VA counts from files: replayed one row per camera every engine tick (30 s of Mela time), looping
@@ -1335,33 +1239,8 @@ def va_camera(world, key):
 
 
 def drain_va(world):
-    if not _va:
-        return
-    from ..engine import pipeline
-    for key, rows in list(_va.items()):
-        if not rows:
-            continue
-        try:
-            cid = va_camera(world, key)
-        except Exception as e:  # pragma: no cover
-            log.warning("VA camera %s: %s", key, e)
-            cid = None
-        if not cid:
-            continue
-        i = _va_pos.get(key, 0) % len(rows)
-        _va_pos[key] = i + 1
-        r = rows[i]
-        msg = {"camera_id": cid, "time": world.iso(), "event_type": "crowd"}
-        if r.get("count") is not None:
-            msg["count"] = int(r["count"])
-        elif r.get("density") is not None:
-            msg["density"] = float(r["density"])
-        else:
-            continue
-        try:
-            pipeline.ingest_crowd(world, msg)
-        except Exception as e:  # pragma: no cover
-            log.debug("VA row %s: %s", key, e)
+    """No VA counts in this edition."""
+    return None
 
 
 def tree_sig():
