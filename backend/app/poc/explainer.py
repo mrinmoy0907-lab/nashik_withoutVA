@@ -100,7 +100,7 @@ def build(today=None):
         ("M1 · what to pause upstream; stampede-like risk at pinch points; everyone out before the water", "M1 pause schedule, cascade peaks, pinch-point risk; verdict KPI"),
         ("M1 timeline T−120 / T−60 / T0", "M1 start screen timeline; scenario clock on every M1 screen"),
         ("M2 · lanes and arms lost and for how long; queue growth and spillback per arm to J0 and OP", "M2 junction schematic with time slider, queue chart with J0 / OP lines, KPIs"),
-        ("M2 · traffic-police step-by-step actions; alternate routes and load added; upstream hold and phased release", "M2 playbook P1–P6 with what each step saves; J4 extra load; held volume"),
+        ("M2 · traffic-police step-by-step actions; detours round the incident found on the road network (choose one) and the load they take; upstream hold and phased release", "M2 playbook P1–P6 with what each step saves; J4 extra load; held volume"),
         ("M2 timeline T+0 / T+15 / T+45", "M2 “T+0 · T+15 · T+45” table"),
         ("Six-stage walkthrough DETECT → CONNECT → FORESEE → AI ENGINE → ENABLE → ACT", "Six-stage panel on the M1 and M2 pages"),
         ("Video analytics (crowd estimation, facial recognition)", "Not live in this edition – VA Alerts (sample) page shows one fixed file of 100 VA webhook alerts"),
@@ -248,7 +248,7 @@ def build(today=None):
      ("Field (phone)", "Police / MSRTC / health teams on the ground", "Their own tasks with location, acknowledge and close in one tap"),
      ("Leadership", "Mela officer, commissioner", "Risk dashboard, next 2 hours, scenario verdicts, plan approvals")])}
   {_table(["Department", "Typical POC tasks"], [("Traffic Police – Parking", "Divert NH arrivals when OP passes 85%; hold pilgrims at IP"),
-     ("MSRTC", "Shuttle dispatch, re-routing via J3 – J4, halting shuttles"), ("Police – crowd control / Zone in-charge", "Holding releases, ghat gates, evacuation, contraflow"),
+     ("MSRTC", "Shuttle dispatch, re-routing on the chosen detour, halting shuttles"), ("Police – crowd control / Zone in-charge", "Holding releases, ghat gates, evacuation, contraflow"),
      ("Traffic Police (signals)", "J1 re-timing, closures, barricades, green corridor"), ("Disaster Management Cell", "Flood warning and evacuation decision"), ("Health (108)", "Ambulance path")])}
 </section>
 
@@ -287,7 +287,7 @@ def build(today=None):
     <div>CONNECT</div><div>Shuttles held at the site slow the whole fleet: boarding queue grows at OP, IP arrivals drop, the walking corridor and the ghats receive fewer people.</div>
     <div>FORESEE</div><div>Queue growth per arm, the time the queue reaches J0 and the OP gate, and when the site is back to normal – at T+0, T+15 and T+45.</div>
     <div>AI ENGINE</div><div>Lane-group queueing model with spillback, fed with the shuttle flow measured from the 1,800 simulated buses; the value of each playbook step by re-running without it.</div>
-    <div>ENABLE</div><div>Traffic-police playbook (below), alternate route and the load it adds at J4, upstream hold with phased release.</div>
+    <div>ENABLE</div><div>Traffic-police playbook (below), detour options round the incident (road network, leave and rejoin points, extra minutes, which vehicles they suit) – the commander picks one, upstream hold with phased release.</div>
     <div>ACT</div><div>Each step ordered becomes a task for its department; the incident closes when the lanes reopen and the queues clear.</div>
   </div>
   {_table(["Step", "By", "Action", "Effect in the model", "Department"], playbook)}

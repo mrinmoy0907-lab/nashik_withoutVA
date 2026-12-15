@@ -28,7 +28,7 @@ PLAYBOOK = [  # id, minute after the incident, action, effect, department
     ("P2", 4, "Signal re-timing until the lanes reopen: NH green split 0.70 → 0.80, side roads 0.13 → 0.08", "more green to the NH arms; reverts after clearance", "Traffic Police (signals)"),
     ("P3", 5, "Close the side-road (W) entry at the junction; divert local traffic", "W demand → 0; +0.04 NH green", "Traffic Police"),
     ("P4", 5, "Green corridor for the tow crane and ambulance via the N-arm shoulder", "clearance time −30%", "Traffic Police + Health (108)"),
-    ("P5", 8, "Re-route 40% of shuttles via the alternate corridor (J3 – J4)", "S demand −40%; load moves to J4", "MSRTC"),
+    ("P5", 8, "Re-route shuttles round the incident on the chosen detour", "S demand − detour share; load moves to the detour roads", "MSRTC + Traffic Police"),
     ("P6", 10, "Hold inflow upstream of OP (NH VMS) and meter shuttle departures; phased release as the site recovers", "arrivals ≤ capacity at the site; held vehicles released in phases", "Traffic Police + MSRTC"),
 ]
 
@@ -57,9 +57,10 @@ def run(inc, demand_s_pcu_h, demand_n_pcu_h, link_s_m, op_link_m, active=None, m
         retime = on("P2") and t < clear + 5                # P2 reverts to the normal plan 5 min after the lanes reopen
         g_ns = 0.70 + (0.10 if retime else 0) + (0.03 if on("P3") else 0) if signal else 1.0
         g_side = 0.13 - (0.05 if retime else 0)
-        dem = {"S": demand_s_pcu_h * (0.6 if on("P5") else 1.0) + ARMS["S"]["local"], "N": demand_n_pcu_h + ARMS["N"]["local"],
+        share = inc.get("detour_share", v("J06"))      # share of shuttles sent round the detour (P5)
+        dem = {"S": demand_s_pcu_h * (1 - share if on("P5") else 1.0) + ARMS["S"]["local"], "N": demand_n_pcu_h + ARMS["N"]["local"],
                "E": ARMS["E"]["local"] if signal else 0.0, "W": 0.0 if on("P3") or not signal else ARMS["W"]["local"]}
-        j4_extra = demand_s_pcu_h * 0.4 if on("P5") else 0.0
+        j4_extra = demand_s_pcu_h * share if on("P5") else 0.0
         cap = {}
         for a, spec in ARMS.items():
             lanes = spec["lanes"]

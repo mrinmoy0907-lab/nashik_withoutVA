@@ -657,6 +657,15 @@ html[data-fs="xl"] { font-size: 17px; } html[data-fs="xl"] body { font-size: 17p
 .m2-site > div { flex: 1; }
 .m2-big { width: 100%; padding: 12px; font-size: 15px; height: auto; }
 .m2-how { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
+.m2-detours { margin-bottom: 12px; }
+.m2-dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.m2-dopt { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); border-left: 5px solid var(--dc); background: var(--panel-2); transition: box-shadow .2s, border-color .2s; }
+.m2-dopt:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--dc) 45%, transparent); }
+.m2-dopt.on { border-color: var(--dc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dc) 60%, transparent); }
+.m2-dopt button { align-self: flex-start; margin-top: auto; }
+.m2-dh { display: flex; align-items: center; gap: 8px; }
+.m2-dl { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--dc); color: #0b1424; font-weight: 800; }
+.m2-dn { font-size: 14px; }
 .m2-hero { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; margin-bottom: 12px; }
 .m2-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card-bg, var(--panel)); }
 .m2-card.now { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }

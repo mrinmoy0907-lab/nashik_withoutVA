@@ -119,3 +119,30 @@ def test_poc_demand(client, H):
     assert set(d["live"]) == {"arrival", "op", "shuttle", "ip", "holding", "ghat"}
     d2 = client.post("/api/poc/demand", json={"inputs": {"train_l": 16}}, headers=h).json()
     assert d2["flow"]["channels"]["road"]["total"] == 153.0 and d2["scale"] < 1
+
+
+def test_m2_detour_on_road_network(client, H, engine):
+    """Any incident spot on the route: detours found on the real roads avoid the closed stretch, come back to the
+    route after it, and the chosen one re-routes shuttles (P5) with tasks to Traffic Police and MSRTC."""
+    from app.poc import detour as DT
+    h = H("operator")
+    client.post("/api/poc/m2/stop", headers=h)
+    v = client.post("/api/poc/m2/start", json={"type": "accident", "lon": 73.7699, "lat": 19.9672, "source": "map"}, headers=h).json()
+    site = v["inc"]["site"]
+    assert len(v["detours"]) >= 2
+    for d in v["detours"]:
+        c = d["geometry"]["coordinates"]
+        assert min(DT._seg_m((site["lon"], site["lat"]), tuple(a), tuple(b)) for a, b in zip(c, c[1:])) >= DT.BLOCK_M
+        assert d["divert"]["before_m"] > 0 and d["rejoin"]["after_m"] > 0 and d["extra_min"] >= 0
+    assert "P5" not in {s["id"] for s in v["recommend"]["steps"]}          # re-routing waits for the commander's choice
+    best = max(v["detours"], key=lambda d: d["share"])
+    assert best["share"] > 0
+    v = client.post("/api/poc/m2/detour", json={"id": best["id"]}, headers=h).json()
+    assert v["detour"] == best["id"] and "P5" in v["active_steps"]
+    rules = {a["rule"] for a in v["stages"]["ACT"]["alerts"]}
+    assert {"M2-DETOUR", "M2-P5"} <= rules
+    ch = engine.world.poc_chain
+    assert ch.alt_geom is not None and ch.route_len[1] > ch.route_len[0] * 0.9
+    assert client.post("/api/poc/m2/detour", json={"id": "nope"}, headers=h).status_code == 400
+    client.post("/api/poc/m2/stop", headers=h)
+    assert ch.alt_geom is None

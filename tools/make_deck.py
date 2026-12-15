@@ -73,7 +73,7 @@ text(h="Who uses the portal",
             ("Leadership", "Mela officer, commissioner", "Risk dashboard, next 2 hours, scenario verdicts, plan approvals")],
      table2=[("Department", "Typical POC tasks"),
              ("Traffic Police – Parking", "Divert NH arrivals when OP passes 85%; hold pilgrims at IP"),
-             ("MSRTC", "Shuttle dispatch, re-routing via J3 – J4, halting shuttles"),
+             ("MSRTC", "Shuttle dispatch, re-routing on the chosen detour, halting shuttles"),
              ("Police – crowd control", "Holding releases, ghat gates, evacuation, contraflow"),
              ("Traffic Police (signals)", "J1 re-timing, closures, barricades, green corridor"),
              ("Disaster Management Cell", "Flood warning and evacuation decision"),
@@ -319,7 +319,7 @@ text(h="The traffic-police playbook in M2",
             ("P2", "T+4", "Signal re-timing until the lanes reopen", "More green to the NH arms", "Traffic Police (signals)"),
             ("P3", "T+5", "Close the side-road entry; divert local traffic", "Side-road demand → 0", "Traffic Police"),
             ("P4", "T+5", "Green corridor for the tow crane and ambulance", "Clearance time −30%", "Traffic Police + Health (108)"),
-            ("P5", "T+8", "Re-route 40% of shuttles via J3 – J4", "Shuttle demand −40%; load moves to J4", "MSRTC"),
+            ("P5", "T+8", "Re-route shuttles on the detour the commander picks (road network)", "Shuttle demand − detour share; load moves to the detour", "MSRTC + Traffic Police"),
             ("P6", "T+10", "Hold inflow upstream of OP (VMS); meter shuttle departures; phased release", "Arrivals ≤ capacity at the site", "Traffic Police + MSRTC")])
 
 # ---------------------------------------------------------------- trust

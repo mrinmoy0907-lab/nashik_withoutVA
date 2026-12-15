@@ -57,11 +57,8 @@ FOLDERS = {
                   "GeoJSON, GeoPackage. Any coordinate system – the portal converts it.",
     "cameras": "Camera lists (Excel .xlsx / .xls or CSV). One row per camera with a name column and latitude / longitude columns "
                "(or one column like '20.0063, 73.7911'). Extra columns are kept and shown.",
-    "videos": "CCTV video clips (MP4, AVI, MKV, MOV …). The camera is the part of the file name before '_<date>', e.g. "
-              "'Towards Trimbak Naka_20240724-105947_20240724-110947.mp4', or the name of a sub-folder holding the clips. "
-              "The portal finds the camera's location in the camera list and counts people in the video.",
-    "va_counts": "People counts from the video-analytics system (CSV). Columns: camera, time, count. Optional: area_m2 (ground the "
-                 "camera sees) or density. Camera = a name from the camera list or a twin camera id. The counts drive the crowd density.",
+    "videos": "Not used in this edition of the portal (no video analytics). Files here are listed but not read.",
+    "va_counts": "Not used in this edition of the portal (no video analytics). Files here are listed but not read.",
     "tables": "Any other Excel / CSV table. Shown as a table; rows with latitude / longitude also appear on the map.",
     "documents": "PDF, Word, images and other documents. Listed in the portal for download.",
 }

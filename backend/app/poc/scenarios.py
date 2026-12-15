@@ -6,7 +6,7 @@ import logging
 
 import numpy as np
 
-from . import chain as CH, evac, flood, junction as JN, layout as LY
+from . import chain as CH, detour as DT, evac, flood, junction as JN, layout as LY
 from .m0 import raise_or_clear, plain
 from .registers import v, MODELS
 
@@ -315,7 +315,7 @@ def m1_stages(world, m, fc, p, snap, now):
                                 (("Last way out under water: " + "; ".join(f"{g['name']} – {g['deadline_level']} at T+{g['deadline_rel']:.0f}" for g in p["ghats"] if g.get("deadline_rel") is not None)) if p else "")),
                     "levels": first[:12], "peak_cusecs": fc["peak_cusecs"], "peak_t": fc["peak_t_min"], "blue_line": fc["blue_line_cusecs"],
                     "risk_points": risk_pts[:8]},
-        "AI ENGINE": {"summary": "SCS-CN runoff + Gangapur level-pool + Muskingum routing + issued stage–discharge tables, 20-member ensemble; evacuation = network flow with Weidmann exits; crowd from CCTV analytics",
+        "AI ENGINE": {"summary": "SCS-CN runoff + Gangapur level-pool + Muskingum routing + issued stage–discharge tables, 20-member ensemble; evacuation = network flow with Weidmann exits; crowd from the corridor chain model",
                       "models": [x for x in MODELS if x["id"] in ("MC-2", "MC-3")],
                       "false_alarm": "A flood alert needs the ensemble's P90 to reach an occupied level within 90 min and two consecutive forecasts to agree; the forecast is bias-corrected to the gauge every 5 min."},
         "ENABLE": {"summary": (f"Start evacuation at T+{p['evac_start_rel']:.0f}; {len(p['measures'])} extra measure(s); pause upstream in 4 steps" if p and p.get("evac_start_rel") is not None else "No evacuation needed"),
@@ -367,7 +367,22 @@ def _demands(world):
     return s.get("j1_bph_in", 0.0) * JN.BUS_PCU, s.get("j1_bph_out", 0.0) * JN.BUS_PCU
 
 
+def _retitle(world, a, title):
+    """Keep an open task's title in step with the plan (e.g. a different detour was chosen)."""
+    if a and a.get("title") != title:
+        from ..engine import ops
+        a["title"] = title
+        ops._hist(world, a, "system", "Updated", title)
+        world.save("alerts", a)
+
+
 def m2_start(world, typ="breakdown", arm="S", user="system", lon=None, lat=None, source=None, bus=None):
+    from ..engine import ops
+    for a in list(world.d["alerts"].values()):         # tasks of an earlier incident are closed, not reopened
+        if a.get("rule_id", "").startswith("M2-") and a["status"] in ops.OPEN_STATES:
+            a["status"] = "Closed"
+            ops._hist(world, a, "system", "Closed", "Earlier incident")
+            world.save("alerts", a)
     ds, dn = _demands(world)
     site = site_of(world, lon, lat, source)
     if bus:
@@ -375,9 +390,54 @@ def m2_start(world, typ="breakdown", arm="S", user="system", lon=None, lat=None,
     S(world)["m2"] = {"start": world.tsec, "inc": {"type": typ, "arm": arm, "lanes": JN.LANES_BLOCKED[typ], "site": site, "signal": site["signal"]},
                       "active": {}, "ds": ds, "dn": dn, "by": user}
     world.poc_chain.controls["inc_s"] = site["s_m"]
+    S(world)["m2"]["detours"] = _detours(world, site, ds)
     raise_or_clear(world, "M2-INCIDENT", True, f"MSRTC shuttle {typ}{' (' + bus + ')' if bus else ''} at {site['name']} – {JN.LANES_BLOCKED[typ]} lane(s) towards IP blocked",
                    "High" if typ == "breakdown" else "Critical", "Traffic Police", _j1_xy(world))
     return S(world)["m2"]
+
+
+def _detours(world, site, ds):
+    """Detour options on the road network, with the share of shuttles each can take beside its own traffic."""
+    try:
+        opts = DT.options(world, site)
+    except Exception:
+        log.exception("detour search failed")
+        return []
+    for o in opts:
+        # police give the detour priority (marshals at its junctions), so most of its capacity is free for diverted traffic
+        k = 0.8 if o["suits"].startswith("Buses") else 0.35 if "escorted" in o["suits"] else 0.0
+        o["share"] = round(min(0.6, k * o["capacity_pcu_h"] / max(ds, 1.0)), 2) if k else 0.0
+    return opts
+
+
+def m2_detour(world, did, user):
+    """The commander picks a detour: traffic is diverted on it (playbook P5) and the departments get their tasks."""
+    m = S(world)["m2"]
+    opt = next((o for o in m.get("detours") or [] if o["id"] == did), None)
+    if opt is None:
+        raise ValueError("Unknown detour")
+    m["detour"] = opt
+    m["inc"]["detour_share"] = opt["share"]
+    ch = world.poc_chain
+    try:
+        line = DT.bus_line(world, opt)
+        ch.alt_geom = line
+        ch.route_len = [ch.route_len[0], LY.length_m(line)]
+    except Exception:
+        log.exception("detour bus line failed")
+    from ..engine import ops
+    ops.audit(world, user, "poc.m2.detour", "scenario", did, None, {"divert": opt["divert"]["name"], "rejoin": opt["rejoin"]["name"]})
+    title = (f"Divert traffic at {opt['divert']['name']} onto detour {opt['label']} ({opt['roads']}); back on the NH at {opt['rejoin']['name']} – "
+             f"barricade, signage and marshals at both points")
+    _retitle(world, raise_or_clear(world, "M2-DETOUR", True, title, "High", "Traffic Police", _xy(opt["divert"])), title)
+    m2_intervene(world, "P5", opt["share"] > 0, user)
+    m.pop("_cache", None)
+    return m
+
+
+def _xy(p):
+    from ..geo import to_xy
+    return to_xy(p["lon"], p["lat"])
 
 
 def _j1_xy(world):
@@ -401,7 +461,13 @@ def m2_intervene(world, pid, on, user):
     ops.audit(world, user, "poc.m2.playbook", "scenario", pid, None, {"on": on, "at_min": now})
     m.pop("_cache", None)                              # re-run the junction model with the new playbook
     step = next(p for p in JN.PLAYBOOK if p[0] == pid)
-    raise_or_clear(world, f"M2-{pid}", on, f"Incident playbook {pid}: {step[2]}", "Medium", step[4], _j1_xy(world))
+    text = step[2]
+    if pid == "P5" and m.get("detour"):
+        d = m["detour"]
+        text = f"Send {round(d['share'] * 100)}% of shuttles round detour {d['label']} – leave the NH at {d['divert']['name']}, back on it at {d['rejoin']['name']} (+{d['extra_min']:.0f} min)"
+    a = raise_or_clear(world, f"M2-{pid}", on, f"Incident playbook {pid}: {text}", "Medium", step[4], _j1_xy(world))
+    if on:
+        _retitle(world, a, f"Incident playbook {pid}: {text}")
     return m
 
 
@@ -424,7 +490,7 @@ def m2_apply(world):
     row = min(base["series"], key=lambda r: abs(r["t"] - now))
     ch.controls["j1_delay_min"] = row["S_delay"]
     ch.controls["op_exit_blocked"] = bool(base["spillback_OP_min"] is not None and base["spillback_OP_min"] <= now and row["S_m"] >= _links(world)[0] + _links(world)[1])
-    ch.controls["alt_share"] = v("J06") if "P5" in m["active"] and now >= m["active"]["P5"] else 0.0
+    ch.controls["alt_share"] = m["inc"].get("detour_share", v("J06")) if "P5" in m["active"] and now >= m["active"]["P5"] else 0.0
     ch.controls["nh_hold"] = bool("P6" in m["active"] and row["lanes_lost"] > 0)
     ch.controls["release_rate"] = 0.08
     if base["recovered_min"] is not None and now >= base["recovered_min"]:
@@ -437,7 +503,8 @@ def m2_recommend(world, m):
     link_s, op_link = _links(world, m)
     signal = m["inc"].get("signal", True)
     act = dict(m["active"])
-    cand = [p for p in JN.PLAYBOOK if p[0] not in act and (signal or p[0] not in ("P2", "P3"))]
+    cand = [p for p in JN.PLAYBOOK if p[0] not in act and (signal or p[0] not in ("P2", "P3"))
+            and (p[0] != "P5" or not m.get("detours") or m.get("detour"))]
 
     def score(r):
         return (r["spillback_OP_min"] is not None, r["recovered_min"] if r["recovered_min"] is not None else 9999, r["peak_queue_m"]["S"])
@@ -470,6 +537,9 @@ def m2_recommend(world, m):
 def m2_stop(world):
     ch = world.poc_chain
     ch.controls.update(j1_delay_min=0.0, op_exit_blocked=False, alt_share=0.0, nh_hold=False, inc_s=None)
+    if getattr(ch, "alt_geom", None) is not None:
+        ch.alt_geom = None
+        ch.route_len = [ch.route_len[0], LY.length_m(LY.layout(world)["shuttle_alt"]["geom"])]
     for a in list(world.d["alerts"].values()):
         if a.get("rule_id", "").startswith("M2-"):
             raise_or_clear(world, a["rule_id"], False, a["title"], a["severity"], a.get("owner_dept"), (0, 0))
@@ -486,10 +556,13 @@ def m2_view(world):
     snap = world.poc_chain.snapshot()
     row = min(base["series"], key=lambda r: abs(r["t"] - now))
     link_s, op_link = _links(world)
+    if m.get("detour"):
+        d = m["detour"]
+        effects = [dict(e, action=f"Re-route {round(d['share'] * 100)}% of shuttles round detour {d['label']} ({d['divert']['name']} → {d['rejoin']['name']}, +{d['extra_min']:.0f} min)") if e["id"] == "P5" else e for e in effects]
     stages = {
         "DETECT": {"summary": f"{m['inc']['type'].title()} at {m['inc']['site']['name']}: {m['inc']['lanes']} of 3 lanes towards IP blocked ({'bus GPS stopped – ' + m['inc']['site']['bus'] if m['inc']['site'].get('bus') else 'patrol report / marked on the map'}) · queues now S {row['S_m']} m, N {row['N_m']} m, E {row['E_m']} m, W {row['W_m']} m · OP at {snap['op']['pct']}%",
                    "row": row, "op_pct": snap["op"]["pct"]},
-        "CONNECT": {"summary": f"Shuttles held at the site: {snap['shuttle']['held_j1']} · boarding queue at OP {snap['op']['pilgrims_waiting']:,} pilgrims · IP arrivals {snap['flows'].get('ip_arrive_ppm', 0):.0f}/min · alternate route adds {base['j4_extra_pcu_h']} pcu/h at J4",
+        "CONNECT": {"summary": f"Shuttles held at the site: {snap['shuttle']['held_j1']} · boarding queue at OP {snap['op']['pilgrims_waiting']:,} pilgrims · IP arrivals {snap['flows'].get('ip_arrive_ppm', 0):.0f}/min · " + (f"detour {m['detour']['label']} takes {base['j4_extra_pcu_h']} pcu/h" if m.get("detour") else f"{len(m.get('detours') or [])} detour options found on the road network"),
                     "shuttle": snap["shuttle"]},
         "FORESEE": {"summary": f"Clearance {base['clearance_min']} min; S-arm queue peaks at {base['peak_queue_m']['S']:,} m; spillback to J0 " + (f"at T+{base['spillback_J0_min']:.0f}" if base["spillback_J0_min"] is not None else "avoided") +
                                ", to the OP gate " + (f"at T+{base['spillback_OP_min']:.0f}" if base["spillback_OP_min"] is not None else "avoided") +
@@ -499,10 +572,12 @@ def m2_view(world):
                       "models": [x for x in MODELS if x["id"] in ("MC-4", "MC-1")]},
         "ENABLE": {"summary": f"{sum(1 for e in effects if e['applied'])} of {len(effects)} playbook steps applied", "playbook": effects},
         "ACT": {"summary": "Each applied step raises a task to its department and is audited",
-                "alerts": [{"id": a["id"], "title": a["title"], "dept": a.get("owner_dept"), "status": a["status"], "rule": a.get("rule_id")} for a in world.d["alerts"].values() if a.get("rule_id", "").startswith("M2-")]},
+                "alerts": [{"id": a["id"], "title": a["title"], "dept": a.get("owner_dept"), "status": a["status"], "rule": a.get("rule_id")} for a in world.d["alerts"].values()
+                           if a.get("rule_id", "").startswith("M2-") and a.get("created_tsec", 0) >= m["start"]]},
     }
     return plain({"active": True, "now_rel": round(now, 1), "inc": m["inc"], "active_steps": m["active"], "model": base, "effects": effects,
-                  "stages": stages, "arms": JN.ARMS, "link_s_m": link_s, "op_link_m": op_link, "recommend": m2_recommend(world, m)})
+                  "stages": stages, "arms": JN.ARMS, "link_s_m": link_s, "op_link_m": op_link, "recommend": m2_recommend(world, m),
+                  "detours": m.get("detours") or [], "detour": (m.get("detour") or {}).get("id")})
 
 
 # ====================================================================================================== tick + sensitivity

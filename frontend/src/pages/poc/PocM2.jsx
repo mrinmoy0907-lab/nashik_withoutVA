@@ -106,6 +106,7 @@ export default function PocM2() {
   const [at, setAt] = useState(null)
   const [adv, setAdv] = useState(false)
   const [pick, setPick] = useState(null)   // {lon, lat, source, bus, site}
+  const [hoverD, setHoverD] = useState(null)
   const nav = useNavigate()
   const x = d.data
   const act = async (fn, ok) => { try { const r = await run(fn); d.setData(r); ok && toast(ok, 'success') } catch (e) { toast(e.message, 'danger') } }
@@ -130,7 +131,8 @@ export default function PocM2() {
     if (!lay.data) return []
     const f = lay.data.features
     const main = f.find((q) => q.properties.role === 'shuttle_main')
-    const lines = { type: 'FeatureCollection', features: f.filter((q) => ['nh_approach', 'shuttle_main', 'shuttle_alt'].includes(q.properties.role)) }
+    const dets = x?.active ? x.detours || [] : []
+    const lines = { type: 'FeatureCollection', features: f.filter((q) => ['nh_approach', 'shuttle_main', ...(dets.length ? [] : ['shuttle_alt'])].includes(q.properties.role)) }
     const pts = { type: 'FeatureCollection', features: f.filter((q) => /^j\d/.test(q.properties.role)).map((q) => ({ ...q, properties: { ...q.properties, c: q.properties.role === site?.junction && x?.active ? '#e74c3c' : q.properties.role === 'j4' && m?.j4_extra_pcu_h ? '#e67e22' : '#fff' } })) }
     const polys = { type: 'FeatureCollection', features: f.filter((q) => ['op', 'ip'].includes(q.properties.role)) }
     const buses = bus.data ? { type: 'FeatureCollection', features: bus.data.buses.filter((r) => r[4] === 0 && [1, 4, 6].includes(r[2])).map((r) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [r[0], r[1]] },
@@ -141,11 +143,25 @@ export default function PocM2() {
       if (q.length > 1) queue = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: q }, properties: { m: Math.round(row.S_m) } }] }
       if (q.length > 1) tail = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: q[0] }, properties: { m: Math.round(row.S_m) } }] }
     }
+    const chosen = x?.detour
+    const detFC = dets.length ? { type: 'FeatureCollection', features: dets.map((d) => ({ type: 'Feature', geometry: d.geometry,
+      properties: { id: d.id, label: d.label, c: d.color, on: chosen === d.id ? 1 : 0, hl: hoverD === d.id ? 1 : 0, dim: chosen && chosen !== d.id ? 1 : 0, km: (d.length_m / 1000).toFixed(1), xm: d.extra_min, suits: d.suits } })) } : null
+    const detPts = dets.length ? { type: 'FeatureCollection', features: dets.flatMap((d) => (chosen && chosen !== d.id ? [] : [
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [d.divert.lon, d.divert.lat] }, properties: { k: 'Leave the NH here', name: d.divert.name, t: 'D', c: '#2ecc71' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [d.rejoin.lon, d.rejoin.lat] }, properties: { k: 'Back on the NH here', name: d.rejoin.name, t: 'R', c: '#c084fc' } }])) } : null
     const mk = site ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [site.lon, site.lat] }, properties: { name: site.name } }] } : null
     return [
       { id: 'm2-poly', type: 'fill', data: polys, paint: { 'fill-color': '#2e86de', 'fill-opacity': 0.25 }, tooltip: (p) => `<b>${p.name}</b><br>${/OP|Outer/i.test(p.name) ? 'Pilgrims park here and board the shuttle' : 'Shuttle drops pilgrims here'}` },
       { id: 'm2-lines', type: 'line', data: lines, paint: { 'line-color': ['match', ['get', 'role'], 'shuttle_alt', '#85c1e9', 'nh_approach', '#7f8c8d', '#2e86de'], 'line-width': 4 },
         tooltip: (p) => `<b>${p.name}</b><br>${p.role === 'shuttle_alt' ? 'Alternate route – buses can be sent this way' : p.role === 'shuttle_main' ? (x?.active ? 'Main shuttle route' : 'Click to mark an incident here') : 'Highway approach'}` },
+      detFC && { id: 'm2-det', type: 'line', data: detFC, filter: ['!=', ['get', 'on'], 1], paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'hl'], 1], 7, 4.5],
+        'line-opacity': ['case', ['==', ['get', 'dim'], 1], 0.3, 0.95], 'line-dasharray': [2, 1.2] },
+        onClick: (q) => setHoverD(q.properties.id),
+        tooltip: (p) => `<b>Detour ${p.label}</b> · ${p.km} km · +${p.xm} min<br>${p.suits}` },
+      detFC && { id: 'm2-det-on', type: 'line', data: detFC, filter: ['==', ['get', 'on'], 1], paint: { 'line-color': ['get', 'c'], 'line-width': 7, 'line-opacity': 0.95 },
+        tooltip: (p) => `<b>Detour ${p.label}</b> · ${p.km} km · +${p.xm} min<br>${p.suits}${p.on ? '<br><b>Traffic is diverted this way</b>' : ''}` },
+      detPts && { id: 'm2-detpt', type: 'circle', data: detPts, paint: { 'circle-radius': 8, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 },
+        tooltip: (p) => `<b>${p.k}</b><br>${p.name}` },
       queue && { id: 'm2-queue', type: 'line', data: queue, paint: { 'line-color': '#e74c3c', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 5, 16, 12], 'line-opacity': 0.85 }, tooltip: (p) => `<b>Buses stuck behind the incident</b><br>${Number(p.m).toLocaleString('en-IN')} m of queue` },
       tail && { id: 'm2-tail', type: 'circle', data: tail, paint: { 'circle-radius': 8, 'circle-color': '#fff', 'circle-stroke-color': '#e74c3c', 'circle-stroke-width': 4 },
         tooltip: (p) => `<b>Back of the queue</b><br>${Number(p.m).toLocaleString('en-IN')} m behind the incident` },
@@ -155,7 +171,7 @@ export default function PocM2() {
       { id: 'm2-j', type: 'circle', data: pts, paint: { 'circle-radius': 7, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#111', 'circle-stroke-width': 2 }, tooltip: (p) => `<b>${p.name}</b><br>Junction on the shuttle route` },
       mk && { id: 'm2-site', type: 'circle', data: mk, paint: { 'circle-radius': 11, 'circle-color': '#f1c40f', 'circle-stroke-color': '#c0392b', 'circle-stroke-width': 4 }, tooltip: (p) => `<b>Incident here</b><br>${p.name}` },
     ].filter(Boolean)
-  }, [lay.data, bus.data, x?.active, m?.j4_extra_pcu_h, site?.lon, site?.lat, row?.S_m])
+  }, [lay.data, bus.data, x?.active, m?.j4_extra_pcu_h, site?.lon, site?.lat, row?.S_m, x?.detours, x?.detour, hoverD])
 
   const fit = useMemo(() => (lay.data ? boundsOf({ type: 'FeatureCollection', features: lay.data.features.filter((q) => ['op', 'ip', 'shuttle_main'].includes(q.properties.role)) }) : null), [!!lay.data])
   const siteFly = useMemo(() => (site ? { center: [site.lon, site.lat], zoom: 14.2 } : null), [site?.lon, site?.lat])
@@ -255,6 +271,7 @@ export default function PocM2() {
           <div className="m2-k">Recommended plan</div>
           {rec.steps.length ? <>
             <div className="m2-plan">{rec.steps.map((q) => <div key={q.id} className="m2-act" data-explain={q.action} data-explain-title={`${q.id} · ${q.dept}`}><b>{q.id}</b><span>{q.action}</span><span className="chip">{q.dept}</span></div>)}</div>
+            {(x.detours || []).length > 0 && !x.detour && <div className="muted" style={{ fontSize: 12 }}>Re-routing: choose a detour below.</div>}
             <div className="m2-after">With plan: queue <b>{fmtM(rec.after.peak_m)}</b> · {reachTxt(rec.after)} · normal <b>{normTxt(rec.after)}</b></div>
             <button className="primary" disabled={busy || !acked} onClick={applyRec} data-explain={`Orders ${rec.steps.map((q) => q.id).join(' + ')} in one go. Each department gets its task on the phone and the twin re-predicts the queue.`}
               data-explain-do="Steps ordered. Police, MSRTC and 108 are notified – watch the red queue on the map shrink.">{acked ? 'Apply recommended plan' : 'Acknowledge first'}</button>
@@ -273,12 +290,40 @@ export default function PocM2() {
         </div>
       </div>
 
+      {(x.detours || []).length > 0 && (
+        <Card title="Re-route traffic round the incident" className="m2-detours"
+          right={<span className="muted" style={{ fontSize: 12 }}>Found on the road network · road closed {x.inc.type === 'accident' ? 'at the accident' : 'at the breakdown'} · you choose</span>}>
+          <div className="hint" style={{ marginBottom: 8 }}>Traffic leaves the NH at the green point, goes round on the roads shown and comes back to its normal route at the purple point, so buses and pilgrims reach Inner parking as usual. Pick the detour that suits the traffic; the queue, bus times and tasks update.</div>
+          <div className="m2-dgrid">
+            {x.detours.map((d) => {
+              const on = x.detour === d.id
+              return (
+                <div key={d.id} className={`m2-dopt ${on ? 'on' : ''}`} style={{ '--dc': d.color }} onMouseEnter={() => setHoverD(d.id)} onMouseLeave={() => setHoverD(null)}>
+                  <div className="m2-dh"><span className="m2-dl">{d.label}</span><b>Detour {d.label}</b>{d.best && !x.detour && <Badge v="Low">quickest</Badge>}{on && <Badge v="Medium">in use</Badge>}</div>
+                  <div className="m2-dn"><b>{(d.length_m / 1000).toFixed(1)} km</b> <span className="muted">instead of {(d.normal_m / 1000).toFixed(1)} km</span> · <b>+{d.extra_min} min</b></div>
+                  <div style={{ fontSize: 12.5 }}>Leave the NH <b>{fmtM(d.divert.before_m)}</b> before the incident ({d.divert.name}) · back on it <b>{fmtM(d.rejoin.after_m)}</b> after ({d.rejoin.name})</div>
+                  <div className="muted" style={{ fontSize: 12 }}>{d.roads} · narrowest: {d.narrowest}</div>
+                  <div style={{ fontSize: 12 }}><span className="chip">{d.suits}</span> {d.share > 0 ? <span className="chip">takes {Math.round(d.share * 100)}% of shuttles</span> : <span className="chip">no shuttles – cars only</span>}</div>
+                  <button className={on ? '' : 'primary'} disabled={busy || on || !acked}
+                    onClick={() => act(() => api.post('/api/poc/m2/detour', { id: d.id }), `Detour ${d.label} in use – Traffic Police and MSRTC notified`)}
+                    data-explain={`Diverts traffic on detour ${d.label}: barricades and marshals at both points (Traffic Police)${d.share > 0 ? `, ${Math.round(d.share * 100)}% of shuttles sent this way (MSRTC)` : ''}.`}>
+                    {on ? 'Traffic diverted this way' : acked ? (x.detour ? 'Switch to this detour' : 'Divert traffic this way') : 'Acknowledge first'}</button>
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+
       <div className="split-poc">
         <div className="col">
           <TwinMap center={J1.center} zoom={J1.zoom} flyTo={siteFly} layers={layers} style={{ minHeight: 460 }}>
             <MapLegend id="m2b" title={sName} pos="bl">
               <div className="item"><span className="sw" style={{ background: '#e74c3c', height: 6 }} />buses stuck: {fmtM(row?.S_m)} at {tmin(tShow)}</div>
-              <div className="item"><span className="sw" style={{ background: '#2e86de' }} />Shuttle route</div><div className="item"><span className="sw" style={{ background: '#85c1e9' }} />Alternate route J3 – J4 {m.j4_extra_pcu_h ? `(+${n0(m.j4_extra_pcu_h)} pcu/h at J4)` : ''}</div></MapLegend>
+              <div className="item"><span className="sw" style={{ background: '#2e86de' }} />Shuttle route</div>{(x.detours || []).length ? <>
+                {x.detours.map((d) => <div key={d.id} className="item"><span className="sw" style={{ background: d.color }} />Detour {d.label} · +{d.extra_min} min{x.detour === d.id ? ' (in use)' : ''}</div>)}
+                <div className="item"><span className="dot" style={{ background: '#2ecc71' }} />leave the NH <span className="dot" style={{ background: '#c084fc', marginLeft: 6 }} />back on the NH</div></>
+                : <div className="item"><span className="sw" style={{ background: '#85c1e9' }} />Alternate route J3 – J4 {m.j4_extra_pcu_h ? `(+${n0(m.j4_extra_pcu_h)} pcu/h at J4)` : ''}</div>}</MapLegend>
           </TwinMap>
         </div>
         <div className="col">

@@ -58,6 +58,7 @@ class Chain:
         self.world = world
         L = LY.layout(world)
         self.route_len = [LY.length_m(L["shuttle_main"]["geom"]), LY.length_m(L["shuttle_alt"]["geom"])]
+        self.alt_geom = None                   # M2: the chosen detour replaces the alternate route for re-routed buses
         from shapely.geometry import Point
         from ..geo import to_xy
         main = L["shuttle_main"]["geom"]
@@ -373,7 +374,7 @@ class Chain:
         L = LY.layout(world)
         lines = []
         for key in ("shuttle_main", "shuttle_alt"):
-            g = L[key]["geom"]
+            g = self.alt_geom if key == "shuttle_alt" and getattr(self, "alt_geom", None) is not None else L[key]["geom"]
             lines.append(LineString([to_xy(x, y) for x, y in g.coords]))
         b = self.bus
         out = []

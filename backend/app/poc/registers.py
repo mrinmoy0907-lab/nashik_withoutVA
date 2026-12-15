@@ -82,7 +82,7 @@ _a("J02", "Junction", "Cycle / NH green split (baseline)", "120 s / 0.70", "", "
 _a("J03", "Junction", "Blocked-lane neighbour capacity loss (rubbernecking)", 0.15, "fraction", "HCM incident capacity reduction")
 _a("J04", "Junction", "Clearance time – breakdown / accident", "25 / 45", "min", "Tow crane 15 min + hook-up; accident adds ambulance, police formalities", sensitive=True)
 _a("J05", "Junction", "Jam spacing in queue", "7 m per pcu", "m", "Standing queue spacing for mixed traffic")
-_a("J06", "Junction", "Alternate route share (shuttles)", 0.4, "fraction", "Share of shuttles re-routed via the alternate corridor when advised")
+_a("J06", "Junction", "Re-route share (shuttles) – default", 0.4, "fraction", "Share of shuttles re-routed when no detour has been chosen; a chosen detour sets its own share from its capacity")
 
 # ---------------------------------------------------------------- early-warning thresholds (M0 → triggers M1 / M2)
 _a("T01", "Alerts", "OP occupancy warning", 85, "% of capacity", "Time to divert to the next OP before it fills")
@@ -143,7 +143,7 @@ MODELS = [
      "limits": "Macroscopic: no individual behaviour, assumes compliance after the warning; exit widths indicative"},
     {"id": "MC-4", "name": "Junction queue model (M2)", "technique": "Lane-group deterministic queueing (input–output) per 30 s with signal capacity s × lanes × g/C, blocked-lane and rubbernecking losses, spillback when the queue exceeds the link length; playbook interventions change capacities / demand",
      "inputs": "Arm demand from the chain (shuttles) + local traffic, lanes, signal plan, inject (arm, lanes, breakdown / accident), interventions",
-     "outputs": "Queue per arm (pcu, m, buses), spillback time to the upstream junction and OP, effect of each intervention, alternate-route load, upstream hold and phased release",
+     "outputs": "Queue per arm (pcu, m, buses), spillback time to the upstream junction and OP, effect of each intervention, detour options on the road network and the load they take, upstream hold and phased release",
      "training": "None", "validation": "Baseline v/c and delays vs HCM signalised-intersection values",
      "limits": "No lane-changing microsimulation; turning shares fixed"},
     {"id": "MC-8", "name": "Crowd simulation and drills (UC-05)", "technique": "Macroscopic pedestrian network flow (cell-transmission style) over the zone graph: links with capacity = clear width × 1.3 p/m/s × Weidmann factor shared by both directions, zones with a jam limit of 5.4 p/m²",

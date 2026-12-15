@@ -184,6 +184,20 @@ async def poc_m2_intervention(body: dict, user=Depends(require(*OPS))):
     return SC.m2_view(w)
 
 
+@router.post("/api/poc/m2/detour")
+async def poc_m2_detour(body: dict, user=Depends(require(*OPS))):
+    """Divert traffic on one of the detour options found round the incident."""
+    w = _w()
+    if not SC.S(w)["m2"]:
+        raise HTTPException(400, "Start the incident first")
+    try:
+        SC.m2_detour(w, body.get("id"), _uname(user))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    SC.m2_apply(w)
+    return SC.m2_view(w)
+
+
 @router.post("/api/poc/m2/recommended")
 async def poc_m2_recommended(user=Depends(require(*OPS))):
     """Order every step of the recommended playbook in one go."""
