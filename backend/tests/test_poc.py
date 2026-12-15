@@ -1,0 +1,119 @@
+"""POC brief: M0 baseline day, M1 ghat flood & 60-min evacuation, M2 shuttle incident at J1, registers and count check."""
+from conftest import ticks
+
+
+def test_m0_answers(client, H, engine):
+    r = client.get("/api/poc/m0", headers=H("operator"))
+    assert r.status_code == 200, r.text
+    a = r.json()["answers"]
+    for q in ("q1", "q2", "q3", "q4", "q5"):
+        assert q in a
+    q1 = a["q1"]
+    assert q1["op"]["total"] > 0 and q1["ip"]["pilgrims"] >= 0
+    assert set(q1["ghats"]) >= {"Z-TK", "Z-LN", "Z-KS"}
+    assert a["bottlenecks"], "ranked bottlenecks expected"
+    assert r.json()["layout"]["features"]
+    b = client.get("/api/poc/buses", headers=H("operator")).json()
+    assert b["summary"]["fleet"] == 1800 and len(b["buses"]) > 0
+
+
+def test_flood_model_reproduces_2026_event():
+    from app.poc import flood
+    val = flood.validate_2026()
+    assert abs(val["kapila_rl_at_peak"] - 560.35) < 0.2   # drawing: RL 560.35 at 28,755 cusecs
+    assert abs(flood.stage(flood.KAPILA, 17800) - 559.0) < 0.01   # issued rating table point
+
+
+def test_m1_flood_evacuation(client, H, engine):
+    h = H("operator")
+    v = client.post("/api/poc/m1/start", json={}, headers=h).json()
+    assert v["active"] and v["plan"]["evac_start_rel"] is not None
+    assert set(v["stages"]) == {"DETECT", "CONNECT", "FORESEE", "AI ENGINE", "ENABLE", "ACT"}
+    start0 = v["plan"]["evac_start_rel"]
+    v2 = client.post("/api/poc/m1/inputs", json={"releases": [{"t_min": -60, "cusecs": 8000}, {"t_min": 0, "cusecs": 40000}]}, headers=h).json()
+    assert v2["plan"]["evac_start_rel"] <= start0          # probe Q1: a bigger release must bring the evacuation forward
+    r = client.post("/api/poc/m1/approve", headers=h)
+    assert r.status_code == 400 and "Choose where" in r.json()["detail"]     # the twin never picks the destination itself
+    for g in v2["evac_routes"]:
+        opts = g["options"]
+        assert opts and g["chosen"] is None and opts[0]["rank"] == 1 and len(opts[0]["coords"]) >= 2
+        assert [o["score"] for o in opts] == sorted(o["score"] for o in opts)
+        v2 = client.post("/api/poc/m1/route", json={"ghat": g["ghat"], "to": opts[-1]["to"]}, headers=h).json()   # any option, not only the first
+    assert all(g["chosen"] for g in v2["evac_routes"])
+    v3 = client.post("/api/poc/m1/approve", headers=h).json()
+    assert v3["approved"] and v3["approved"]["routes"]
+    alerts = client.get("/api/alerts", headers=h).json()
+    items = alerts["items"] if isinstance(alerts, dict) else alerts
+    assert any((a.get("rule_id") or "").startswith("M1-") for a in items)
+    s = client.get("/api/poc/sensitivity?scenario=m1", headers=h).json()
+    assert s["rows"] and max(r["swing"] for r in s["rows"]) > 0
+    client.post("/api/poc/m1/stop", headers=h)
+
+
+def test_m2_junction_playbook(client, H, engine):
+    h = H("operator")
+    v = client.post("/api/poc/m2/start", json={"type": "accident"}, headers=h).json()
+    assert v["active"]
+    base = v["model"]
+    assert base["peak_queue_m"]["S"] > 0
+    for pid in ("P1", "P2", "P3", "P4", "P5", "P6"):
+        v = client.post("/api/poc/m2/intervention", json={"id": pid, "on": True}, headers=h).json()
+    assert v["model"]["peak_queue_m"]["S"] < base["peak_queue_m"]["S"]
+    assert v["model"]["spillback_OP_min"] is None
+    assert v["model"]["recovered_min"] is not None
+    ticks(engine, 2)
+    assert client.get("/api/poc/sensitivity?scenario=m2", headers=h).status_code == 200
+    client.post("/api/poc/m2/stop", headers=h)
+
+
+def test_registers_and_counts(client, H):
+    h = H("operator")
+    r = client.get("/api/poc/registers", headers=h).json()
+    assert len(r["assumptions"]) > 40 and r["synthetic"] and r["models"]
+    assert all(a["basis"] for a in r["assumptions"])
+    c = client.get("/api/poc/counts", headers=h).json()
+    assert c["rows"]
+    assert c["mape"]["day_after"] < c["mape"]["day_before"]
+    cid = c["rows"][0]["camera_id"]
+    c2 = client.post("/api/poc/counts", json={"camera_id": cid, "hand": 123}, headers=h).json()
+    assert next(x for x in c2["rows"] if x["camera_id"] == cid)["hand"] == 123
+    e = client.get("/api/poc/explainer.html", headers=h)
+    assert e.status_code in (200, 404)
+
+
+def test_poc_flows_and_geometry(client, H, engine):
+    """Routes follow the road network; M1 river grid + evacuation routes; M2 recommended playbook; M0 bottleneck → task."""
+    h = H("operator")
+    lay = client.get("/api/poc/layout", headers=h).json()
+    main = next(f for f in lay["features"] if f["properties"]["role"] == "shuttle_main")
+    assert len(main["geometry"]["coordinates"]) > 20, "shuttle route should follow the road network"
+    v = client.post("/api/poc/m1/start", json={}, headers=h).json()
+    g = v["river_grid"]
+    assert g and len(g["cells"]["features"]) >= 20 and len(g["depth"][0]) == len(v["forecast"]["t_min"])
+    assert len(v["evac_routes"]) == 3
+    client.post("/api/poc/m1/stop", headers=h)
+    m2 = client.post("/api/poc/m2/start", json={"type": "accident"}, headers=h).json()
+    rec = m2["recommend"]
+    assert rec["steps"], "an accident should have a recommended playbook"
+    after = client.post("/api/poc/m2/recommended", headers=h).json()
+    assert {s["id"] for s in rec["steps"]} <= set(after["active_steps"])
+    client.post("/api/poc/m2/stop", headers=h)
+    bn = client.get("/api/poc/m0", headers=h).json()["answers"]["bottlenecks"]
+    assert all(r["action"] and r["level"] in ("Act", "Watch", "Normal") for r in bn)
+    t = client.post("/api/poc/m0/act", json={"id": bn[0]["id"]}, headers=h)
+    assert t.status_code == 200 and t.json()["id"].startswith("AL-")
+    bn2 = client.get("/api/poc/m0", headers=h).json()["answers"]["bottlenecks"]
+    assert next(r for r in bn2 if r["id"] == bn[0]["id"])["task"]["id"] == t.json()["id"]
+
+
+def test_poc_demand(client, H):
+    """Peak-day footfall model reproduces the plan figures and responds to inputs; live chain values present."""
+    h = H("operator")
+    d = client.get("/api/poc/demand", headers=h).json()
+    assert d["build"]["Nashik"]["total"] == 152.73 and d["build"]["Trimbak"]["total"] == 72.27
+    assert d["build"]["Nashik"]["via_parking_pct"] == 70.6
+    mum = next(c for c in d["corridors"] if c["id"] == "mumbai")
+    assert mum["per_lane"] == 54234 and mum["poc"]
+    assert set(d["live"]) == {"arrival", "op", "shuttle", "ip", "holding", "ghat"}
+    d2 = client.post("/api/poc/demand", json={"inputs": {"train_l": 16}}, headers=h).json()
+    assert d2["flow"]["channels"]["road"]["total"] == 153.0 and d2["scale"] < 1
