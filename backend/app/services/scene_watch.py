@@ -190,7 +190,7 @@ def observe(world):
                     c = np.asarray(pxy)[idx].mean(axis=0)
                     found.append({"n": len(idx), "x": float(c[0]), "y": float(c[1]), "src": "video analytics"})
         else:
-            n_view = int(st.get("count") or 0)
+            n_view = int(st.get("count") or 0) or int((world.zone_state.get(cam.get("zone_id") or "", {}).get("smoothed") or 0) * (cam.get("monitored_area_m2") or 0))
             for g in _sim_groups(world, cid):
                 if n_view >= 2 * g["n"]:                       # only where people are actually in view
                     found.append({**g, "src": "SIM"})

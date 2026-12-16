@@ -99,7 +99,8 @@ def describe_scenes(world):
         for c in missing_svc.scene_hits(world, cid, world.tsec):
             text += f" A {c.get('age') or ''}-year-old {('child' if (c.get('age') or 30) < 14 else 'person')} wearing {c.get('clothing') or 'unknown clothing'} is visible, apparently alone."
             tags.append("alone person")
-        ppl = scene_watch.persons(world, cid, st["count"])
+        n_view = st["count"] or int((world.zone_state.get(cam.get("zone_id") or "", {}).get("smoothed") or 0) * (cam.get("monitored_area_m2") or 0))
+        ppl = scene_watch.persons(world, cid, n_view)
         if ppl:
             text += " Visible: " + "; ".join(p["text"] for p in ppl) + "."
             tags += [p["upper_colour"] + " " + p["upper"] for p in ppl]
@@ -389,6 +390,12 @@ def _ask_rules(world, q, context):
     place = resolve_place(world, q) or (resolve_place(world, context.get("zone_id", "")) if context.get("zone_id") else None)
     if context.get("camera_id") and not place:
         place = {"kind": "camera", "id": context["camera_id"], "zone_id": world.d["cameras"][context["camera_id"]].get("zone_id")}
+    # groups standing together / people by clothing need video analytics – not part of this edition
+    if (re.search(r"\b(group|together|gather\w*|huddl\w*|loiter\w*)\b", ql) and re.search(r"\b(person|persons|people|men|women|group|together)\b", ql)) or \
+            any(c is not None or g != "child" for c, g in scene_watch.parse_attributes(q)):
+        return ("This needs video analytics on the camera feeds (people standing together, clothing of people in view). This edition of the "
+                "portal has no video analytics, so it cannot answer that. It can answer crowd levels, the forecast for the next 2 hours, "
+                "alerts, SOPs and nearest resources."), 1.0, tools_used, proofs, highlights, None
     # small groups standing together for a long time
     if re.search(r"\b(group|together|gather\w*|huddl\w*|loiter\w*|standing|crowding)\b", ql) and re.search(r"\b(person|persons|people|men|women|group|together)\b", ql):
         nums = [int(n) for n in re.findall(r"\b(\d{1,2})\b", ql)]

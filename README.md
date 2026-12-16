@@ -132,8 +132,7 @@ Use **🎬 Scenarios** in the top bar to inject events. Use the speed selector o
     - *"How crowded is Ramkund Gate 2 now?"* answers with proof cards (frames, data, time) and map highlights;
     - *"Who is the man in red?"* is refused, because the assistant never identifies people;
     - SOP questions, 30-min summaries and nearest-resource questions also work;
-    - *"Where are 4–5 people together for more than 15 minutes?"* lists the small groups that have stayed in one place on the priority cameras (simulated – SIM – in this edition, which has no video analytics);
-    - *"Find a person in a black shirt and blue jeans"* searches the clothing descriptions of the priority cameras, refreshed every 30 s (colour + garment, bag, cap; simulated – SIM – in this edition) – a description match, never identification;
+    - *"Where are 4–5 people together for more than 15 minutes?"* and *"Find a person in a black shirt and blue jeans"* need video analytics – this edition says so plainly instead of guessing;
     - *"Forecast for the next 2 hours"* gives the zones expected to reach High / Critical, the simulated peaks and the scheduled events;
     - drafts (alert / case) need operator confirmation.
 

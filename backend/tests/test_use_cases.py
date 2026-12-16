@@ -152,9 +152,12 @@ def test_uc10_calendar(client, H, engine):
     assert e1["status"] == "Restrictions active"        # triggered automatically at T−3 h
     t = client.post("/api/calendar/CAL-3/test", headers=zi).json()
     assert t["test"] is True
-    ticks(engine, 60)
-    cal = client.get("/api/calendar", headers=zi).json()
-    assert cal["processions"] and all("eta_min" in p for p in cal["processions"])
+    for _ in range(12):                                  # processions leave 90 min before the Snan (06:30 on the sample day)
+        ticks(engine, 20)
+        cal = client.get("/api/calendar", headers=zi).json()
+        if cal["processions"]:
+            break
+    assert cal["processions"] and all("eta_min" in p for p in cal["processions"]), engine.world.iso()
     assert client.post("/api/calendar/CAL-1/confirm", headers=zi).json()["confirmations"]
     assert client.post("/api/calendar/CAL-1/release", headers=zi).json()["status"] == "Released"
 
@@ -298,31 +301,15 @@ def test_assistant(client, H, engine):
 
 
 def test_assistant_custom_camera_queries(client, H, engine):
-    """Groups standing together, people by clothing (description only) and the 2-hour forecast."""
-    from app.services import assistant, scene_watch
+    """No video analytics in this edition: group / clothing questions say so; the 2-hour forecast works."""
     op = H("operator")
-    w = engine.world
-    for _ in range(4):                       # a few rounds of scene descriptions 30 s apart
-        w.t += __import__("datetime").timedelta(seconds=30)
-        assistant.describe_scenes(w)
-    assert any(s.get("persons") for s in w.scene_index)
-    # find a clothing combination that is really in view and ask for it
-    p = next(p for s in reversed(w.scene_index) for p in (s.get("persons") or []) if p["lower"])
-    q = f"identify person with {p['upper_colour']} {p['upper']} {p['lower_colour']} {p['lower']}"
-    r = client.post("/api/assistant/ask", json={"question": q}, headers=op).json()
-    assert "not identification" in r["answer"] and r["proofs"], r
-    assert any(t["tool"] == "search_people" for t in r["tools"])
-    # groups: jump to a time with a simulated group on some priority camera
-    r = client.post("/api/assistant/ask", json={"question": "find if anywhere there are 4-5 persons together for more than 15 minutes"}, headers=op).json()
-    assert r["tools"][0]["tool"] == "group_dwell" and r["tools"][0]["args"] == {"n_min": 4, "n_max": 5, "minutes": 15}
-    assert r["confidence"] >= 0.6 and ("standing together" in r["answer"] or "No group" in r["answer"])
-    g = scene_watch.groups(w, 3, 8, 0)
-    assert all(x["people"] >= 3 and x["location"] for x in g)
+    for q in ("find if anywhere there are 4-5 persons together for more than 15 minutes", "identify person with black shirt blue jeans"):
+        r = client.post("/api/assistant/ask", json={"question": q}, headers=op).json()
+        assert "no video analytics" in r["answer"], r
     r = client.post("/api/assistant/ask", json={"question": "give me the forecast of next 2 hours"}, headers=op).json()
     assert r["answer"].startswith("Next 2 hours") and r["tools"][0]["tool"] == "outlook", r
     r = client.post("/api/assistant/ask", json={"question": "Who is the man in the black shirt?"}, headers=op).json()
     assert "can't identify" in r["answer"]
-
 
 def test_post_mela(client, H, engine):
     R1, pl, ad = H("commissioner"), H("planner"), H("admin")
