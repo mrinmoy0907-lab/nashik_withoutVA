@@ -21,7 +21,7 @@ export default function AssistantPage() {
   return (
     <div className="page" style={{ height: '100%' }}>
       <PageHead title="Camera-integrated AI assistant"
-        desc={`Orchestrator: ${meta?.llm?.available ? `open-weight LLM via Ollama (${meta.llm.model}) with tool calls` : 'deterministic tool router (start Ollama with an open-weight model to enable the LLM)'}. Scene descriptions of priority cameras are indexed every 30 s. Never identifies people · never controls cameras · confidence < 0.6 → "cannot determine" · all Q&A logged.`} />
+        desc={`Orchestrator: ${meta?.llm?.available ? `open-weight LLM via Ollama (${meta.llm.model}) with tool calls` : 'deterministic tool router (start Ollama with an open-weight model to enable the LLM)'}. Scene descriptions of priority cameras (crowd, clothing of people in view, groups standing together) are indexed every 30 s. Clothing search is a description match only – never identifies people · never controls cameras · confidence < 0.6 → "cannot determine" · all Q&A logged.`} />
       <div className="split" style={{ flex: 1, minHeight: 520 }}>
         <Card style={{ display: 'flex', flexDirection: 'column', minHeight: 520 }}>
           <Assistant onHighlight={(h) => { setHl(h); const c = L?.cameras.features.find((f) => f.properties.id === h.cameras?.[0]); c && setFly({ center: c.geometry.coordinates, zoom: 17.5, k: Date.now() }) }} />

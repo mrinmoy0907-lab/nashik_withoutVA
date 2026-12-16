@@ -22,6 +22,7 @@ from ..config import OLLAMA_URL, OLLAMA_MODEL, USE_LLM
 from ..geo import from_gj
 from . import missing as missing_svc
 from . import routing
+from . import scene_watch
 
 try:
     from sklearn.feature_extraction.text import TfidfVectorizer
@@ -75,9 +76,15 @@ def _level(d):
 
 
 def describe_scenes(world):
-    interval = world.settings.get("ai", {}).get("interval_s", 30)
-    if world.tsec % max(30, interval) != 0:
+    interval = max(30, world.settings.get("ai", {}).get("interval_s", 30))
+    last = getattr(world, "_scene_last", None)
+    if last is not None and 0 <= world.tsec - last < interval:
         return
+    world._scene_last = world.tsec
+    try:
+        scene_watch.observe(world)
+    except Exception as e:  # pragma: no cover
+        logging.getLogger("kdt.assistant").warning("group tracking failed: %s", e)
     recent_events = {}
     for a in world.d["alerts"].values():
         if a.get("camera_id") and world.tsec - a["created_tsec"] < 300 and a["type"] not in ("crowd",):
@@ -92,6 +99,10 @@ def describe_scenes(world):
         for c in missing_svc.scene_hits(world, cid, world.tsec):
             text += f" A {c.get('age') or ''}-year-old {('child' if (c.get('age') or 30) < 14 else 'person')} wearing {c.get('clothing') or 'unknown clothing'} is visible, apparently alone."
             tags.append("alone person")
+        ppl = scene_watch.persons(world, cid, st["count"])
+        if ppl:
+            text += " Visible: " + "; ".join(p["text"] for p in ppl) + "."
+            tags += [p["upper_colour"] + " " + p["upper"] for p in ppl]
         evs = recent_events.get(cid)
         if evs:
             text += " Unusual activity: " + ", ".join(sorted(set(evs))) + "."
@@ -99,7 +110,7 @@ def describe_scenes(world):
         else:
             text += " No unusual activity."
         world.scene_index.append({"camera_id": cid, "zone_id": cam.get("zone_id"), "tsec": world.tsec, "time": world.iso(), "text": text,
-                                  "tags": tags, "frame_url": f"/api/cameras/{cid}/snapshot.svg?t={world.tsec}", "source": "SIM scene describer"})
+                                  "tags": tags, "persons": ppl, "frame_url": f"/api/cameras/{cid}/snapshot.svg?t={world.tsec}", "source": "SIM scene describer"})
 
 
 # --------------------------------------------------------------------------- place resolution
@@ -213,6 +224,26 @@ def tool_alerts(world, zid=None, minutes=30):
             for a in sorted(al, key=lambda a: -a["created_tsec"])][:15]
 
 
+def tool_outlook(world, minutes=120, aoi=None):
+    """Next N minutes for every crowd zone: forecast (p50 and range) and the simulation run from the live state; plus events."""
+    rank = {"Critical": 3, "High": 2, "Moderate": 1, "Normal": 0}
+    hz = min([30, 60, 90, 120], key=lambda h: abs(h - minutes))
+    rows = []
+    for zid, st in world.zone_state.items():
+        z = world.d["zones"][zid]
+        if z["type"] == "holding" or (aoi and z["aoi"] != aoi):
+            continue
+        fc, o = st.get("forecast") or {}, st.get("outlook") or {}
+        h = (fc.get("horizons") or {}).get(hz) or {}
+        rows.append({"zone_id": zid, "zone": z["name"], "now": round(st["smoothed"], 2), "class_now": st["cls"],
+                     "forecast_p50": h.get("p50"), "range": [h.get("p10"), h.get("p90")], "class_then": world.classify(zid, h["p50"]) if h.get("p50") is not None else None,
+                     "sim_peak": o.get("peak"), "sim_peak_in_min": o.get("peak_in_min"), "sim_peak_class": o.get("peak_cls"),
+                     "time_to_high_min": fc.get("time_to_high_min"), "time_to_critical_min": fc.get("time_to_critical_min")})
+    rows.sort(key=lambda r: (-rank.get(r["sim_peak_class"] or r["class_then"] or "Normal", 0), -(r["sim_peak"] or r["forecast_p50"] or 0)))
+    ev = [{"name": e["name"], "in_min": round((e["t"] - world.tsec) / 60)} for e in (world.scn.get("events") or []) if 0 <= (e["t"] - world.tsec) / 60 <= minutes]
+    return {"horizon_min": hz, "zones": rows, "events": ev}
+
+
 TOOLS_SPEC = [
     {"type": "function", "function": {"name": "zone_status", "description": "Live crowd density, class, trend, coverage and forecast for a zone, gate or camera",
                                       "parameters": {"type": "object", "properties": {"place": {"type": "string"}}, "required": ["place"]}}},
@@ -224,6 +255,12 @@ TOOLS_SPEC = [
                                       "parameters": {"type": "object", "properties": {"place": {"type": "string"}, "minutes": {"type": "integer"}}}}},
     {"type": "function", "function": {"name": "sop_lookup", "description": "Standard operating procedure text for a situation",
                                       "parameters": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}}},
+    {"type": "function", "function": {"name": "group_dwell", "description": "Small groups of people standing together in one place on the priority cameras, with how long they have been there",
+                                      "parameters": {"type": "object", "properties": {"n_min": {"type": "integer"}, "n_max": {"type": "integer"}, "minutes": {"type": "integer"}}}}},
+    {"type": "function", "function": {"name": "search_people", "description": "Find people in camera view by clothing description (colour + garment, bag, cap). Description only – never identity",
+                                      "parameters": {"type": "object", "properties": {"text": {"type": "string"}, "minutes": {"type": "integer"}}, "required": ["text"]}}},
+    {"type": "function", "function": {"name": "outlook", "description": "Crowd forecast for the next N minutes (up to 120) for all zones and the scheduled events",
+                                      "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}}}},
     {"type": "function", "function": {"name": "nearest_resource", "description": "Nearest team or facility of a type to a place, ranked by route time",
                                       "parameters": {"type": "object", "properties": {"place": {"type": "string"}, "kind": {"type": "string"}}, "required": ["place", "kind"]}}},
 ]
@@ -231,6 +268,7 @@ TOOLS_SPEC = [
 
 # --------------------------------------------------------------------------- orchestration
 IDENTIFY = re.compile(r"\b(who is|identify|identity|name of (the|this) (person|man|woman)|recogni[sz]e (him|her|face)|face match|whose face)\b", re.I)
+WHO = re.compile(r"\b(who is|whose|name of|face (match|recogni)|recogni[sz]e (him|her|face)|identity)\b", re.I)
 CONTROL = re.compile(r"\b(pan|tilt|zoom|rotate|move|turn) (the )?camera\b", re.I)
 
 
@@ -242,7 +280,8 @@ def ask(world, question, user, context=None):
     draft = None
     conf = 0.0
     engine = "tool-routing orchestrator (rules)"
-    if IDENTIFY.search(q):
+    describe_only = bool(scene_watch.parse_attributes(q)) and not WHO.search(q)
+    if IDENTIFY.search(q) and not describe_only:
         answer = ("I can't identify people. Identity checks are only done through the authorised Police watch-list system. "
                   "I can describe what cameras show (clothing, activity, location) or help open a missing-person case.")
         conf = 1.0
@@ -302,6 +341,27 @@ def _run_tool(world, name, args, tools_used, proofs, highlights):
                            "description": h["text"], "similarity": h["similarity"], "time": h["time"], "location": h["location"]})
             highlights["cameras"].append(h["camera_id"])
         return hits
+    if name == "group_dwell":
+        g = scene_watch.groups(world, int(args.get("n_min") or 4), int(args.get("n_max") or 6), int(args.get("minutes") or 15))
+        for x in g[:4]:
+            proofs.append({"type": "frame", "title": f"{x['camera_id']} · {x['people']} people · {x['minutes']} min", "camera_id": x["camera_id"],
+                           "frame_url": x["frame_url"], "description": f"{x['people']} people together since {x['since']} ({x['minutes']} min) at {x['zone'] or x['camera_id']} – {x['source']}",
+                           "time": world.iso(), "location": x["location"], "fresh": True})
+            highlights["cameras"].append(x["camera_id"])
+        proofs.append({"type": "data", "title": "Groups standing together", "data": g, "time": world.iso()})
+        return g
+    if name == "search_people":
+        want, hits = scene_watch.search_people(world, args["text"], int(args.get("minutes") or 60))
+        for h in hits[:4]:
+            proofs.append({"type": "frame", "title": f"{h['camera_id']} @ {h['time'][11:19]}", "camera_id": h["camera_id"], "frame_url": h["frame_url"],
+                           "description": h["person"]["text"], "time": h["time"], "location": h["location"], "fresh": True})
+            highlights["cameras"].append(h["camera_id"])
+        return {"looking_for": [" ".join(x for x in w if x) for w in want], "matches": hits}
+    if name == "outlook":
+        o = tool_outlook(world, int(args.get("minutes") or 120))
+        proofs.append({"type": "data", "title": f"Next {o['horizon_min']} min – zones", "data": o["zones"][:12], "time": world.iso()})
+        highlights["zones"] += [r["zone_id"] for r in o["zones"][:5]]
+        return o
     if name == "recent_alerts":
         al = tool_alerts(world, place["zone_id"] if place else None, int(args.get("minutes") or 30))
         proofs.append({"type": "data", "title": "Alerts", "data": al, "time": world.iso()})
@@ -329,6 +389,70 @@ def _ask_rules(world, q, context):
     place = resolve_place(world, q) or (resolve_place(world, context.get("zone_id", "")) if context.get("zone_id") else None)
     if context.get("camera_id") and not place:
         place = {"kind": "camera", "id": context["camera_id"], "zone_id": world.d["cameras"][context["camera_id"]].get("zone_id")}
+    # small groups standing together for a long time
+    if re.search(r"\b(group|together|gather\w*|huddl\w*|loiter\w*|standing|crowding)\b", ql) and re.search(r"\b(person|persons|people|men|women|group|together)\b", ql):
+        nums = [int(n) for n in re.findall(r"\b(\d{1,2})\b", ql)]
+        mm = re.search(r"(\d{1,3})\s*(min|minutes|mins)", ql)
+        mins = int(mm.group(1)) if mm else 15
+        cnt = [n for n in nums if n != mins] or [4, 6]
+        n_min, n_max = (min(cnt), max(cnt)) if len(cnt) > 1 else (cnt[0], cnt[0] + 1)
+        g = _run_tool(world, "group_dwell", {"n_min": n_min, "n_max": n_max, "minutes": mins}, tools_used, proofs, highlights)
+        if g:
+            ans = (f"{len(g)} place(s) where {n_min}–{n_max} people have been standing together for {mins} min or more: " +
+                   "; ".join(f"{x['zone'] or x['camera_id']} ({x['camera_id']}) – {x['people']} people since {x['since']}, {x['minutes']} min" for x in g[:5]) +
+                   ". Check the frames before sending anyone; it may be a family resting.")
+            return ans, 0.82, tools_used, proofs, highlights, None
+        return (f"No group of {n_min}–{n_max} people has stayed together in one place for {mins} min or more on the "
+                f"{sum(1 for c in world.d['cameras'].values() if c.get('priority'))} priority cameras right now."), 0.8, tools_used, proofs, highlights, None
+    # crowd forecast for the next hours (no place named → all zones)
+    if re.search(r"\b(forecast|outlook|predict\w*|next\s+\d*\s*(hour|hours|hrs|h|min|minutes))\b", ql) and not place:
+        hm = re.search(r"(\d+(?:\.\d)?)\s*(hour|hours|hrs|h)\b", ql)
+        mm = re.search(r"(\d+)\s*(min|minutes)", ql)
+        mins = int(float(hm.group(1)) * 60) if hm else int(mm.group(1)) if mm else 120
+        if "two hour" in ql or "2 hour" in ql:
+            mins = 120
+        mins = max(30, min(120, mins))
+        o = _run_tool(world, "outlook", {"minutes": mins}, tools_used, proofs, highlights)
+        hot = [r for r in o["zones"] if (r["sim_peak_class"] in ("High", "Critical")) or (r["class_then"] in ("High", "Critical"))]
+        top = o["zones"][:4]
+        ans = f"Next {mins // 60 if mins % 60 == 0 else mins} {'hours' if mins % 60 == 0 and mins > 60 else 'hour' if mins == 60 else 'min'}: "
+        if hot:
+            ans += (f"{len(hot)} zone(s) expected to reach High/Critical – " + "; ".join(
+                f"{r['zone']} {r['now']} → {r['forecast_p50']} p/m² ({r['class_then'] or '—'})" + (f", simulated peak {r['sim_peak']} p/m² in {r['sim_peak_in_min']} min" if r.get("sim_peak") is not None else "")
+                for r in hot[:5]) + ". ")
+        else:
+            ans += "no zone is expected to reach High or Critical. Busiest: " + "; ".join(f"{r['zone']} {r['now']} → {r['forecast_p50']} p/m²" for r in top) + ". "
+        if o["events"]:
+            ans += "Scheduled: " + "; ".join(f"{e['name']} in {e['in_min']} min" for e in o["events"][:4]) + ". "
+        ans += "Densities in people per m² (p/m²); forecast = P50 of the zone model, range in the table."
+        return ans, 0.86, tools_used, proofs, highlights, None
+    # people by clothing (description match – never identity)
+    want = scene_watch.parse_attributes(q)
+    if any(c is not None or g != "child" for c, g in want) and (re.search(r"\b(find|search|look\w*|where|spot|any|identify|show|track|locate|person|man|woman|child|someone)\b", ql)):
+        mm = re.search(r"last (\d+)\s*min", ql)
+        r = _run_tool(world, "search_people", {"text": q, "minutes": int(mm.group(1)) if mm else 60}, tools_used, proofs, highlights)
+        lf, hits = " + ".join(r["looking_for"]), r["matches"]
+        # a reported missing person seen alone on a camera comes first
+        alone = [h for h in tool_search_descriptions(world, q) if h["similarity"] >= 0.15 and "apparently alone" in h["text"]]
+        if alone:
+            a = alone[0]
+            tools_used.append({"tool": "search_descriptions", "args": {"text": q}})
+            proofs.insert(0, {"type": "frame", "title": f"{a['camera_id']} @ {a['time'][11:19]}", "camera_id": a["camera_id"], "frame_url": a["frame_url"],
+                              "description": a["text"], "similarity": a["similarity"], "time": a["time"], "location": a["location"]})
+            highlights["cameras"].insert(0, a["camera_id"])
+            return (f"Possible match on {a['camera_id']} ({world.d['zones'].get(a['zone_id'] or '', {}).get('name', '')}) at {a['time'][11:19]}: “{a['text']}”. "
+                    f"{len(hits)} other person(s) in matching clothing. Suggestions only – please confirm on the frames."), min(0.93, 0.45 + a["similarity"]), tools_used, proofs, highlights, \
+                {"kind": "case", "label": "Create missing-person case", "data": {"description": q, "last_seen_lon": a["location"][0], "last_seen_lat": a["location"][1], "last_seen_place": a["camera_id"]}}
+        if hits:
+            ans = (f"{len(hits)} person(s) seen matching “{lf}” in the last {int(mm.group(1)) if mm else 60} min: " +
+                   "; ".join(f"{h['camera_id']} ({world.d['zones'].get(h['zone_id'] or '', {}).get('name', '')}) at {h['time'][11:16]} – {h['person']['text']}" for h in hits[:5]) +
+                   ". This is a clothing match only, not identification – confirm on the frames.")
+            top = hits[0]
+            draft = {"kind": "case", "label": "Create missing-person case", "data": {"description": q, "last_seen_lon": top["location"][0],
+                                                                                      "last_seen_lat": top["location"][1], "last_seen_place": top["camera_id"]}}
+            return ans, min(0.9, 0.65 + 0.05 * len(hits)), tools_used, proofs, highlights, draft
+        return (f"Nobody matching “{lf}” was seen on the priority cameras in the last {int(mm.group(1)) if mm else 60} min. "
+                "Clothing is read only on priority cameras every 30 s."), 0.75, tools_used, proofs, highlights, None
     # person search by description
     if re.search(r"\b(find|search|look(ing)? for|where is|spot|any)\b.*\b(child|boy|girl|man|woman|person|kid|wearing|shirt|saree|sari|kurta|frock|dress|alone)\b", ql) \
             or re.search(r"\bwearing\b", ql):
@@ -368,7 +492,8 @@ def _ask_rules(world, q, context):
         r = _run_tool(world, "nearest_resource", {"place": place["id"], "kind": kind}, tools_used, proofs, highlights)
         highlights["zones"].append(place["zone_id"])
         if r:
-            return (f"Nearest {kind} to {place['id']}: " + ", ".join(f"{x['id']} ({x['eta_min']} min)" for x in r[:3]) +
+            pname = world.d["zones"].get(place["zone_id"], {}).get("name", place["id"]) if place["kind"] == "zone" else place["id"]
+            return (f"Nearest {kind} to {pname}: " + ", ".join(f"{x['id']} ({x['eta_min']} min)" for x in r[:3]) +
                     ". Times use the walking network with live crowd slow-down."), 0.88, tools_used, proofs, highlights, None
         return "No available resource of that type.", 0.4, tools_used, proofs, highlights, None
     if place:
@@ -389,7 +514,8 @@ def _ask_rules(world, q, context):
             draft = {"kind": "alert", "label": "Draft crowd alert", "data": {"zone_id": place["zone_id"], "title": f"Operator alert: crowd at {st['zone']}", "severity": "High"}}
         return answer, conf, tools_used, proofs, highlights, draft
     return ("I could not find a place, camera or topic in the question. Try e.g. “How crowded is Ramkund Gate 2 now?”, "
-            "“Find a girl in a yellow frock”, “Summarise the last 30 minutes”, or “SOP for medical emergency”."), 0.2, tools_used, proofs, highlights, None
+            "“Find a girl in a yellow frock”, “Anyone in a black shirt and blue jeans?”, “Where are 4–5 people together for more than 15 minutes?”, "
+            "“Forecast for the next 2 hours”, “Summarise the last 30 minutes”, or “SOP for medical emergency”."), 0.2, tools_used, proofs, highlights, None
 
 
 def _ask_llm(world, q, context):

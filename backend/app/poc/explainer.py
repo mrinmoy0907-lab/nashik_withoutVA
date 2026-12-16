@@ -146,7 +146,7 @@ def build(today=None):
         ("River gauge", "Discharge at the ghats every 5 min (synthetic, ±3% instrument noise)", "Bias correction of the forecast"),
     ]
 
-    playbook = [(f"<b>{p[0]}</b>", f"T+{p[1]}", E(p[2]), E(p[3]), E(p[4])) for p in JN.PLAYBOOK]
+    playbook = [(f"<b>{p[0]}</b>", f"T+{p[1]} min", E(p[2]), E(p[3]), E(p[4])) for p in JN.PLAYBOOK]
 
     walk = [(c[0], E(c[1]), f"{c[2]} × {c[3]} m") for c in LY.WALK_CELLS]
 
@@ -238,7 +238,7 @@ def build(today=None):
   <h4>Default M1 storm (reference run)</h4>
   <p>Rain {flood.DEFAULT_INPUTS['rain_mm_h']} mm/h for {flood.DEFAULT_INPUTS['rain_hours']} h, Gangapur {flood.DEFAULT_INPUTS['dam_pct']}% full, releases
   {', '.join(f"{r['cusecs']:,} cusecs from T{r['t_min']:+d} min" for r in flood.DEFAULT_INPUTS['releases'])}: peak at the ghats {fc['peak_cusecs']:,} cusecs (P90 {fc['peak_p90']:,}) at T+{fc['peak_t_min']:.0f} min.
-  First levels under water: {E('; '.join(f"{g} {lab} at T+{t:.0f}" for t, g, lab in first_lv))}.</p>
+  First levels under water: {E('; '.join(f"{g} {lab} at T+{t:.0f} min" for t, g, lab in first_lv))}.</p>
 </section>
 
 <section id="s5"><h2>5 · Workflows and role views</h2>

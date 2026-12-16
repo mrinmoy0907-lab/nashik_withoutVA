@@ -62,6 +62,13 @@ def tick(world):
     ch = getattr(world, "poc_chain", None)
     if ch is None:
         return
+    st = world.__dict__.get("poc_scn") or {}
+    if not st.get("m1") and not st.get("m2"):        # no scenario running → no scenario control may stay on
+        c = ch.controls
+        if c["halt_shuttles"] or c["op_exit_blocked"] or c["pause_holding"] or c["pause_ip"] or c["nh_hold"] or c["evacuate"] or c["j1_delay_min"]:
+            c.update(pause_holding=False, pause_ip=False, halt_shuttles=False, nh_hold=False, evacuate={}, exit_extra_w={}, ghat_closed=set(),
+                     j1_delay_min=0.0, op_exit_blocked=False, alt_share=0.0, inc_s=None)
+            log.info("corridor controls reset – no scenario is running")
     ch.step(world.tsec, world.hour())
     couple(world)
     snap = ch.snapshot()
@@ -76,8 +83,16 @@ def tick(world):
         alerts(world, snap)
 
 
+def _fleet_ppm(ch):
+    """People per minute the shuttle fleet can carry OP → IP (round trip incl. boarding and alighting)."""
+    ride = ch.route_len[0] / (v("S03") * 1000 / 60) + ch.controls.get("j1_delay_min", 0)
+    return len(ch.bus["state"]) * CH.BUS_CAP / (2 * ride + 2 * (CH.BOARD_MIN + CH.ALIGHT_MIN))
+
+
 def _board_wait(ch, snap):
-    rate = max(snap["flows"].get("boarding_ppm", 0), 1.0)
+    """Minutes a pilgrim joining the boarding queue now waits: the queue over the boarding rate. The rate is the measured
+    one, but never below half the fleet's capacity – a minute with no bus at the bays is not a service rate."""
+    rate = max(snap["flows"].get("boarding_ppm", 0), 0.5 * _fleet_ppm(ch), 1.0)
     return round(snap["op"]["pilgrims_waiting"] / rate, 1)
 
 

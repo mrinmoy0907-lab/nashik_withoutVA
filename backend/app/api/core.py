@@ -7,7 +7,7 @@ from fastapi.responses import Response
 
 from .. import auth, db, seed
 from ..auth import current_user, require
-from ..engine import pipeline, rules, simulator, ops
+from ..engine import dynamics, pipeline, rules, simulator, ops
 from ..engine.loop import engine
 from ..geo import fc, LON0, LAT0, TRIMBAK_LON, TRIMBAK_LAT
 from ..services import snapshots, assistant
@@ -172,7 +172,8 @@ async def sim_status(user=Depends(current_user)):
     return {"time": w.iso(), "tick": w.tick_n, "running": w.running, "tick_seconds": w.tick_seconds, "mode": w.settings.get("mode"),
             "day_profile": w.settings.get("day_profile"), "auto_field": w.settings.get("auto_field"),
             "random_events": w.settings.get("random_events", True), "surges": w.scn["surges"], "drill": bool(w.scn.get("drill")),
-            "forecast_engine": engine.forecaster.engine, "tick_ms": engine.last_tick_ms}
+            "forecast_engine": engine.forecaster.engine, "tick_ms": engine.last_tick_ms, "hour": round(w.hour(), 2),
+            "day_schedule": [{"hour": h, "label": l, "what": x} for h, l, x in dynamics.DAY_SCHEDULE]}
 
 
 @router.post("/api/sim/control")
@@ -187,6 +188,18 @@ async def sim_control(body: dict, user=Depends(require("R2", "R3", "R7", "R8")))
         w.tick_seconds = max(0.2, min(10.0, float(body.get("value", 2))))
     elif a == "ff":
         w.ff_ticks += int(float(body.get("minutes", 10)) * 2)
+    elif a == "jump":
+        try:
+            hour = float(body.get("hour"))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "hour must be a number 0–24")
+        if not 0 <= hour < 24:
+            raise HTTPException(400, "hour must be a number 0–24")
+        try:
+            engine.jump(hour)
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        await engine.broadcast()
     elif a == "settings":
         s = dict(w.settings)
         for k in ("mode", "day_profile", "auto_field", "random_events"):

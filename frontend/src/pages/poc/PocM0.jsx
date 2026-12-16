@@ -7,6 +7,7 @@ import { AOI, CLS_COLOR } from '../../mapstyle'
 import { chevrons, MapLegend, n0, n1, SimTag, Spark, Workflow } from './common'
 import { useNavigate } from 'react-router-dom'
 import AlertDrawer from '../../components/AlertDrawer'
+import { DayJump } from '../../components/SimControl'
 
 const BUS = { 0: ['Boarding at OP', '#f1c40f'], 1: ['To IP', '#2e86de'], 2: ['At IP', '#8e44ad'], 3: ['At IP', '#8e44ad'], 4: ['Back to OP', '#16a085'], 5: ['At OP', '#f1c40f'], 6: ['Held at incident', '#e74c3c'] }
 const pctColor = (p) => (p >= 100 ? CLS_COLOR.Critical : p >= 85 ? CLS_COLOR.High : p >= 70 ? CLS_COLOR.Moderate : CLS_COLOR.Normal)
@@ -142,6 +143,7 @@ export default function PocM0() {
   return (
     <div className="page">
       <PageHead title="M0 · Baseline Snan Day" tag="Mumbai NH → Sadhugram" actions={<>{focus && <button className="btn sm" onClick={() => setFocus(null)} data-explain="Zooms the map back out to the whole route, from the highway to the ghats.">Whole corridor</button>}<SimTag /></>} />
+      <div className="card" style={{ padding: '8px 12px', marginBottom: 10 }}><DayJump compact /></div>
       <div className="kpis">
         <Kpi x="Everyone now somewhere between the highway and the ghats – in vehicles, parking, shuttles or walking." label="Pilgrims in the chain" value={n0(q1.in_system)} sub={`${n0(q1.nh.vehicles)} vehicles on the NH link`} />
         <Kpi x="How full the Outer parking is. Above 85% the next vehicles should be held or sent to another lot." label="Outer Parking" value={`${q1.op.pct}%`} color={pctColor(q1.op.pct)} sub={`${n0(q1.op.total)} vehicles · ${n0(q1.op.ecs)} / ${n0(q1.op.capacity_ecs)} ECS`} />

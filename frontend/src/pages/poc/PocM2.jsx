@@ -4,7 +4,7 @@ import TwinMap, { boundsOf } from '../../components/TwinMap'
 import { api } from '../../api'
 import { useAsync, useLive } from '../../store'
 import { Badge, Card, LineChart, PageHead, Table, useBusy } from '../../components/ui'
-import { MapLegend, n0, SimTag, tmin, Tornado } from './common'
+import { MapLegend, n0, SimTag, tmin, tax, Tornado } from './common'
 
 const ARM_C = { S: '#e74c3c', N: '#2e86de', E: '#e67e22', W: '#9b59b6' }
 const J1 = { center: [73.748, 19.9555], zoom: 13.2 }
@@ -328,7 +328,7 @@ export default function PocM2() {
         </div>
         <div className="col">
           <Card title="Bus queue over time" right={<span className="row" style={{ gap: 6 }}><input type="range" min="-10" max="180" step="1" value={tShow} onChange={(e) => setAt(Number(e.target.value))} style={{ width: 130 }} aria-label="Time" data-explain="Drag to see the queue at any minute – the red line on the map follows." /><b className="mono">{tmin(tShow)}</b>{at != null && <button className="sm" onClick={() => setAt(null)}>now</button>}</span>}>
-            <LineChart height={220} xFormat={(t) => tmin(t)} yFormat={(v) => fmtM(v)} vline={now}
+            <LineChart height={220} xFormat={(t) => tax(t)} yFormat={(v) => fmtM(v)} vline={now}
               hlines={x.op_link_m ? [{ y: x.link_s_m, color: '#e67e22', label: 'reaches J0' }, { y: x.link_s_m + x.op_link_m, color: '#e74c3c', label: 'reaches Outer parking gate' }] : [{ y: x.link_s_m, color: '#e74c3c', label: 'reaches Outer parking gate' }]}
               series={[{ name: 'Towards Inner parking', color: ARM_C.S, points: m.series.map((r) => [r.t, r.S_m]) }]} />
           </Card>
@@ -355,7 +355,7 @@ export default function PocM2() {
             <Card title="All playbook steps – pick your own" flush>
               <Table rows={x.effects} rowKey={(r) => r.id} cols={[
                 { h: '', r: (r) => (!signal && SIGNAL_ONLY.includes(r.id) ? <Badge v="Low">n/a</Badge> : <input type="checkbox" aria-label={`Step ${r.id}`} data-explain={`${r.applied ? 'Withdraws' : 'Orders'} step ${r.id}: ${r.action}`} checked={r.applied} disabled={busy} onChange={() => act(() => api.post('/api/poc/m2/intervention', { id: r.id, on: !r.applied }), r.applied ? `${r.id} withdrawn` : `${r.id} ordered – ${r.dept} notified`)} />) },
-                { h: 'Step', r: (r) => <><b>{r.id}</b> {recIds.has(r.id) && <Badge v="Medium">recommended</Badge>} <span className="muted">T+{r.minute}</span><div style={{ fontSize: 12 }}>{r.action}</div><div className="muted" style={{ fontSize: 11 }}>{r.dept}</div></> },
+                { h: 'Step', r: (r) => <><b>{r.id}</b> {recIds.has(r.id) && <Badge v="Medium">recommended</Badge>} <span className="muted">T+{r.minute} min</span><div style={{ fontSize: 12 }}>{r.action}</div><div className="muted" style={{ fontSize: 11 }}>{r.dept}</div></> },
                 { h: 'Queue with / without', r: (r) => <><b>{n0(r.peak_S_with)}</b> / {n0(r.peak_S_without)} m</> },
                 { h: 'Normal with / without', r: (r) => <>{r.recovered_with != null ? tmin(r.recovered_with) : '>4 h'} / {r.recovered_without != null ? tmin(r.recovered_without) : '>4 h'}</> }]} />
             </Card>

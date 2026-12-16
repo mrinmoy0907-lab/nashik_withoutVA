@@ -21,6 +21,45 @@ const SCENARIOS = [
   { kind: 'end_surge', label: 'End all surges', params: {} },
 ]
 
+// a typical Kumbh day at the ghats – the twin can jump its clock to any of these (mirrors the backend DAY_SCHEDULE)
+export const DAY_SCHEDULE = [
+  { hour: 3.5, label: '03:30', name: 'Brahma muhurta', what: 'Akhara processions start on Shahi Snan days; ghats fill from the holding areas' },
+  { hour: 6, label: '06:00', name: 'Peak snan & morning aarti', what: 'Highest bathing load of the day; holding releases and shuttles at their limit' },
+  { hour: 9, label: '09:00', name: 'Late-morning snan', what: 'Second wave of bathers; return flow to parking starts' },
+  { hour: 13, label: '13:00', name: 'Midday lull', what: 'Lowest crowd; return shuttles busy' },
+  { hour: 16.5, label: '16:30', name: 'Evening arrivals', what: 'Pilgrims move to the ghats for the aarti' },
+  { hour: 18.5, label: '18:30', name: 'Godavari Maha-aarti', what: 'Evening aarti at Ramkund and the ghats: second crowd peak' },
+  { hour: 21, label: '21:00', name: 'Dispersal after aarti', what: 'Ghats empty; heavy outbound walking and shuttle demand' },
+]
+
+/** "Jump to time of day": moves the twin's clock forward to the next occurrence of a mela-day moment. */
+export function DayJump({ compact }) {
+  const { state, toast } = useLive()
+  const [busy, setBusy] = useState(null)
+  const canControl = ['R2', 'R3', 'R7', 'R8'].includes(auth.user?.role)
+  if (!canControl) return null
+  const t = state?.t ? new Date(state.t) : null
+  const hNow = t ? Number(state.t.slice(11, 13)) + Number(state.t.slice(14, 16)) / 60 : null
+  const go = async (e) => {
+    setBusy(e.hour)
+    try { await api.post('/api/sim/control', { action: 'jump', hour: e.hour }); toast(`Twin clock moved to ${e.label} – ${e.name}`, 'ok') } catch (err) { toast(err.message, 'danger') }
+    setBusy(null)
+  }
+  return (
+    <div className={compact ? 'row wrap' : ''} style={{ gap: 6 }} data-explain="Moves the twin's clock forward to that time of the mela day (today or tomorrow) and runs 10 minutes so every number is current. Use it to see the peaks: 06:00 snan and 18:30 aarti.">
+      {!compact && <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Jump to a time of the mela day (moves the twin's clock forward; crowd, corridor and forecasts follow)</div>}
+      <div className="row wrap" style={{ gap: 6 }}>
+        {compact && <span className="muted" style={{ fontSize: 12 }}>Time of day</span>}
+        {DAY_SCHEDULE.map((e) => {
+          const near = hNow != null && Math.abs(((hNow - e.hour + 36) % 24) - 12) > 11.6
+          return <button key={e.hour} className={`sm${near ? ' primary' : ''}`} disabled={busy != null} title={`${e.name}: ${e.what}`} onClick={() => go(e)}>
+            {busy === e.hour ? '…' : e.label}{!compact && <span className="muted" style={{ marginLeft: 4 }}>{e.name}</span>}</button>
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function SimControl() {
   const { state, toast } = useLive()
   const [open, setOpen] = useState(false)
@@ -54,6 +93,7 @@ export default function SimControl() {
             <button className="sm" onClick={() => ctl({ action: 'ff', minutes: 15 })}>+15 min</button>
             <button className="sm" onClick={() => ctl({ action: 'ff', minutes: 60 })}>+60 min</button>
           </div>
+          <div style={{ marginBottom: 10 }}><DayJump /></div>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 6 }}>
             {SCENARIOS.map((s, i) => <button key={i} style={{ justifyContent: 'flex-start' }} onClick={() => inject(s)}>{s.label}</button>)}
           </div>

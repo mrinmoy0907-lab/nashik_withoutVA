@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TwinMap, { boundsOf } from '../../components/TwinMap'
-import { api } from '../../api'
+import { api, withToken } from '../../api'
 import { useAsync, useLive } from '../../store'
 import { Badge, Card, Field, Kpi, LineChart, PageHead, Table, useBusy } from '../../components/ui'
-import { chevrons, MapLegend, n0, n1, SimTag, tmin, Tornado, Workflow } from './common'
+import { chevrons, MapLegend, n0, n1, SimTag, tmin, tax, Tornado, Workflow } from './common'
 
 const SAD = { center: [73.8, 20.0032], zoom: 16.3 }
 const ZC = { 'Z-TK': '#e67e22', 'Z-LN': '#9b59b6', 'Z-KS': '#e74c3c' }
@@ -25,7 +25,7 @@ function Inputs({ inp, onApply, busy, label = 'Apply – re-forecast' }) {
         <Field label="Gangapur dam storage (%)" x="How full Gangapur dam is. A fuller dam has to release more water downstream to the ghats."><input type="number" min="40" max="100" value={f.dam_pct} onChange={(e) => setF({ ...f, dam_pct: Number(e.target.value) })} /></Field>
         <Field label="Catchment wetness (curve-number shift)" x="How wet the ground already is. Wet ground soaks up less rain, so more runs into the river. 0 = normal, + = wetter, − = drier."><input type="number" min="-15" max="15" value={f.cn_shift} onChange={(e) => setF({ ...f, cn_shift: Number(e.target.value) })} /></Field>
         {rel.map((r, i) => (
-          <Field key={i} label={`Dam release ${i + 1}: from ${tmin(r.t_min)} min (cusecs)`} x="Water let out of the dam from this time. It reaches the ghats roughly 1–2 hours later.">
+          <Field key={i} label={`Dam release ${i + 1}: from ${tmin(r.t_min)} (cusecs)`} x="Water let out of the dam from this time. It reaches the ghats roughly 1–2 hours later.">
             <input type="number" min="0" max="81000" step="500" value={r.cusecs} onChange={(e) => setRel(i, 'cusecs', e.target.value)} />
           </Field>
         ))}
@@ -38,9 +38,33 @@ function Inputs({ inp, onApply, busy, label = 'Apply – re-forecast' }) {
   )
 }
 
+/** Live camera feeds on the ghats, holding areas and the routes between – click a camera on the map or a chip. */
+function CamFeeds({ cams, sel, setSel, tsec, evacuating }) {
+  const [role, setRole] = useState('ghat')
+  if (!cams.length) return null
+  const cur = cams.find((c) => c.id === sel) || null
+  const list = cams.filter((c) => c.role === role)
+  const thumbs = (cur ? [cur] : []).concat(cams.filter((c) => c.role === 'ghat' && c.id !== sel && c.online).sort((a, b) => b.count - a.count)).slice(0, cur ? 1 : 3)
+  const src = (c) => (c.video ? withToken(`${c.frame}?t=${tsec || 0}`) : `${c.frame}?t=${tsec || 0}&hl=0`)
+  return (
+    <Card title={`Camera feeds – ${evacuating ? 'watch the ghats empty' : 'ghats and evacuation routes'}`} right={<span className="seg">{[['ghat', 'Ghats'], ['holding', 'Holding areas'], ['route', 'Routes']].map(([k, l]) => <button key={k} className={role === k ? 'on' : ''} onClick={() => setRole(k)}>{l} ({cams.filter((c) => c.role === k).length})</button>)}</span>}>
+      <div className="m1-camchips">{list.map((c) => <button key={c.id} className={`sm${c.id === sel ? ' primary' : ''}`} disabled={!c.online} onClick={() => setSel(c.id === sel ? null : c.id)} title={`${c.zone || ''} · ${c.count} people in view`}>{c.video && '● '}{c.id}<span className="muted" style={{ marginLeft: 4 }}>{c.count}</span></button>)}</div>
+      <div className={`m1-feeds${cur ? ' one' : ''}`}>
+        {thumbs.map((c) => <figure key={c.id} className="m1-feed">
+          <img src={src(c)} alt={`Camera ${c.id}`} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+          <figcaption><b>{c.id}</b> · {c.zone || '—'} · {n0(c.count)} people in view · {c.density} p/m² {c.video ? <Badge v="Low">live video</Badge> : <SimTag />}
+            {cur && <button className="sm" style={{ marginLeft: 8 }} onClick={() => setSel(null)}>Close</button>}</figcaption>
+        </figure>)}
+      </div>
+      {!cur && <div className="hint">Busiest ghat cameras shown (simulated view, SIM – this edition has no video analytics). Click any camera on the map (white dots) or a chip above to see its view.</div>}
+    </Card>
+  )
+}
+
 export default function PocM1() {
-  const { layers: L, toast } = useLive()
+  const { layers: L, toast, state } = useLive()
   const d = useAsync(() => api.get('/api/poc/m1'), [], 10000)
+  const [cam, setCam] = useState(null)       // camera whose feed is shown
   const [busy, run] = useBusy()
   const [sens, setSens] = useState(null)
   const x = d.data
@@ -113,7 +137,7 @@ export default function PocM1() {
       { id: 'm1-hold', type: 'fill', data: hold, paint: { 'fill-color': '#16a085', 'fill-opacity': 0.25 }, tooltip: (q) => `<b>${q.name}</b><br>receives evacuees` },
       { id: 'm1-ghat', type: 'line', data: ghats, paint: { 'line-color': '#111', 'line-width': 1.5, 'line-dasharray': [2, 1] } },
       { id: 'm1-lv', type: 'fill', data: lv, paint: { 'fill-color': ['get', 'c'], 'fill-opacity': 0.75 },
-        tooltip: (q) => `<b>${q.label}</b> · RL ${q.rl} m<br>${q.wet ? 'under water already' : q.t == null ? 'stays dry (8 h)' : `under water at ${tmin(q.t)} min (earliest ${tmin(q.early)})`}` },
+        tooltip: (q) => `<b>${q.label}</b> · RL ${q.rl} m<br>${q.wet ? 'under water already' : q.t == null ? 'stays dry (8 h)' : `under water at ${tmin(q.t)} (earliest ${tmin(q.early)})`}` },
       { id: 'm1-opt', type: 'line', data: optLines, paint: { 'line-color': ['case', ['==', ['get', 'hl'], 1], '#f1c40f', ['get', 'fits'], '#8e9eab', '#e67e22'], 'line-width': ['case', ['==', ['get', 'hl'], 1], 4, 2], 'line-dasharray': [2, 2] },
         tooltip: (q) => `<b>${q.name} → ${q.to_name}</b><br>Option ${q.rank} · ${q.walk} min walk${q.fits ? '' : ' · not enough room'}` },
       { id: 'm1-opt-n', type: 'circle', data: optLabels, paint: { 'circle-radius': 8, 'circle-color': ['case', ['==', ['get', 'hl'], 1], '#f1c40f', '#34495e'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
@@ -121,10 +145,15 @@ export default function PocM1() {
       { id: 'm1-route', type: 'line', data: rLines, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 5] },
         tooltip: (q) => `<b>${q.name} → ${q.to_name}</b><br>chosen way out` },
       { id: 'm1-route-a', type: 'fill', data: rArrows, paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.95, 'fill-outline-color': ['get', 'c'] } },
+      { id: 'm1-cam', type: 'circle', data: { type: 'FeatureCollection', features: (x.cameras || []).map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c.location }, properties: { ...c, location: null, sel: c.id === cam ? 1 : 0 } })) },
+        paint: { 'circle-radius': ['case', ['==', ['get', 'sel'], 1], 8, 5], 'circle-color': ['case', ['==', ['get', 'sel'], 1], '#00e5ff', ['get', 'video'], '#f1c40f', '#ecf0f1'],
+          'circle-stroke-color': '#0b1a33', 'circle-stroke-width': 2 },
+        onClick: (f) => setCam(f.properties.id),
+        tooltip: (q) => `<b>${q.id}</b> · ${q.zone || ''}<br>${q.video ? 'live video' : 'camera'} · ${q.count} people in view<br><i>click to see the feed</i>` },
       { id: 'm1-gpt', type: 'circle', data: ghatPts, paint: { 'circle-radius': 9, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 },
         tooltip: (q) => `<b>${q.name}</b> → ${q.to_name || 'destination not chosen yet'}<br>${Number(q.people).toLocaleString('en-IN')} people · exit ${q.exit_w} m · clear in ${q.clear_min} min<br>start by ${tmin(q.start_by)} · ${q.st}` },
     ].filter(Boolean)
-  }, [x, L, now, tView, phase, view, hov])
+  }, [x, L, now, tView, phase, view, hov, cam])
 
   const fit = useMemo(() => {
     if (!x?.active || !L) return null
@@ -183,7 +212,7 @@ export default function PocM1() {
     { k: 'DETECT', x: 'River gauge, rain and dam readings. Cusecs = how much water flows past each second.', value: `${n0(x.stages.DETECT.river_cusecs)} cusecs`, sub: `rain ${x.inputs.rain_mm_h} mm/h × ${x.inputs.rain_hours} h · dam ${x.inputs.dam_pct}%`, state: 'done', action: { label: 'Change inputs', x: 'Scrolls to the rain and dam numbers so you can try a different situation.', onClick: toInputs } },
     { k: 'CONNECT', x: 'Puts the river forecast together with how many people are on each ghat, from the crowd model.', value: `${n0(ghPeople)} on the ghats`, sub: fa ? `flood alert ${fa.status.toLowerCase()} · ${fa.dept}` : 'no alert yet', state: acked ? 'done' : 'now', who: 'ICCC operator',
       action: !acked ? { label: 'Acknowledge flood alert', x: 'Tells the system the control room has seen the flood alert. The plan then unlocks for approval.', do: 'Flood alert acknowledged. Next: approve the evacuation plan.', onClick: ack, disabled: busy } : null },
-    { k: 'FORESEE', x: 'When the river will peak and which ghat step goes under water next.', value: `peak ${n0(fc.peak_cusecs)} at ${tmin(fc.peak_t_min)}`, sub: firstUnder < 1e9 ? `next step under water ${tmin(firstUnder)}` : 'no further step floods', state: 'done',
+    { k: 'FORESEE', x: 'When the river will peak and which ghat step goes under water next.', value: `peak ${n0(fc.peak_cusecs)} cusecs at ${tmin(fc.peak_t_min)}`, sub: firstUnder < 1e9 ? `next step under water ${tmin(firstUnder)}` : 'no further step floods', state: 'done',
       action: { label: playing ? 'Pause' : 'Play flood on map', x: 'Plays the coming hours on the map: watch the water rise from the dam down to the ghats, step by step.', onClick: () => { if (!playing) { setView('dam'); setVt(now) } setPlaying(!playing) } } },
     { k: 'AI ENGINE', x: 'The forecast is run 20 times with small changes. P10–P90 is the likely range: low case to bad case.', value: '20-run forecast', sub: `P10 ${n0(Math.max(...fc.ghats_p10))} – P90 ${n0(fc.peak_p90)} cusecs`, state: 'done', action: { label: 'Model cards', x: 'Opens a plain description of the flood model: what it assumes and how it was checked against the July 2026 flood.', onClick: () => nav('/poc/registers') } },
     { k: 'ENABLE', x: 'When the evacuation must start so every ghat is empty before its last way out goes under water.', value: `evacuate ${tmin(p.evac_start_rel)}`, sub: toChoose.length && !approved ? `choose where ${toChoose.length} ghat${toChoose.length > 1 ? 's go' : ' goes'}` : p.all_clear ? 'every ghat clear before the water' : `short of time: ${short.join(', ')}`, state: approved ? 'done' : acked ? 'now' : 'todo', who: 'Commander',
@@ -195,13 +224,13 @@ export default function PocM1() {
 
   return (
     <div className="page">
-      <PageHead title="M1 · Ghat Flood & 60-min Evacuation" tag={`Scenario clock ${tmin(now)} min`} actions={<div className="row" style={{ gap: 8 }}><SimTag />
+      <PageHead title="M1 · Ghat Flood & 60-min Evacuation" tag={`Scenario clock ${tmin(now)}`} actions={<div className="row" style={{ gap: 8 }}><SimTag />
         <button disabled={busy} onClick={() => act(() => api.post('/api/poc/m1/stop'), 'Scenario ended')} data-explain="Ends the flood drill and puts the twin back to normal.">End scenario</button></div>}
         />
       <div className="kpis">
         <Kpi x="Water flowing past the ghats right now, from the river gauge, and the water level at Kapila Sangam." label="River at the ghats (gauge)" value={`${n0(x.stages.DETECT.river_cusecs)} cusecs`} sub={`Kapila RL ${fc.ghats['Z-KS'].stage_p50[Math.min(Math.round(now / 15), t.length - 1)]} m`} />
-        <Kpi x="The highest flow expected and when. P90 is the bad case." label="Forecast peak" value={`${n0(fc.peak_cusecs)} cusecs`} sub={`at ${tmin(fc.peak_t_min)} · P90 ${n0(fc.peak_p90)}`} color={fc.peak_cusecs > 24000 ? 'var(--critical)' : undefined} />
-        <Kpi x="The latest time to start clearing the ghats so everyone is out before the water." label="Start evacuation" value={tmin(p.evac_start_rel)} sub={minsTo(p.evac_start_rel)} color="var(--high)" />
+        <Kpi x="The highest flow expected and when. P90 is the bad case." label="Forecast peak" value={`${n0(fc.peak_cusecs)} cusecs`} sub={`at ${tmin(fc.peak_t_min)} · P90 ${n0(fc.peak_p90)} cusecs`} color={fc.peak_cusecs > 24000 ? 'var(--critical)' : undefined} />
+        <Kpi x="The latest time to start clearing the ghats so everyone is out before the water. T+85 min = 85 minutes after the scenario started." label="Start evacuation" value={tmin(p.evac_start_rel)} sub={minsTo(p.evac_start_rel)} color="var(--high)" />
         <Kpi x="Yes if every ghat can be emptied before its last way out floods, if we start on time." label="Everyone out before the water?" value={p.all_clear ? 'Yes' : 'No'} color={p.all_clear ? 'var(--ok, #2ecc71)' : 'var(--critical)'} sub={p.verdict} />
         <Kpi x="Whether the commander has approved the evacuation plan yet." label="Plan" value={approved ? 'Approved' : 'Awaiting approval'} sub={approved ? `by ${x.approved.by || 'commander'}` : 'Commander / Zone in-charge'} />
       </div>
@@ -225,19 +254,21 @@ export default function PocM1() {
               <b style={{ fontSize: 11 }}>Evacuation</b>
               <div className="item"><span className="sw" style={{ background: '#16a085' }} />chosen way out <span className="sw" style={{ background: '#e74c3c', marginLeft: 6 }} />short of time</div>
               <div className="item"><span className="sw" style={{ background: 'repeating-linear-gradient(90deg,#8e9eab 0 5px,transparent 5px 9px)' }} />options to choose (numbered)</div>
+              <div className="item"><span className="dot" style={{ background: '#ecf0f1' }} />camera <span className="dot" style={{ background: '#00e5ff', marginLeft: 6 }} />shown below</div>
               <div className="item"><span className="dot" style={{ background: '#2e86de' }} />on plan <span className="dot" style={{ background: '#f39c12', marginLeft: 6 }} />clearing <span className="dot" style={{ background: '#2ecc71', marginLeft: 6 }} />clear</div>
             </MapLegend>
           </TwinMap>
+          <CamFeeds cams={x.cameras || []} sel={cam} setSel={setCam} tsec={state?.tsec} evacuating={!!approved && now >= (p.evac_start_rel ?? 1e9)} />
           <Card title="River at the ghats – forecast with range">
             <div className="hint" style={{ padding: '0 12px 6px' }}>Middle line = most likely. Dashed lines = low and bad case. Blue dots = what the gauge actually measured.</div>
-            <LineChart height={220} xFormat={(m) => tmin(m)} yFormat={(y) => n0(y)} vline={now}
+            <LineChart height={220} xFormat={(m) => tax(m)} yFormat={(y) => n0(y)} vline={now}
               hlines={hl.map((q, i) => ({ y: q, color: i ? '#c0392b' : '#2e86de', label: i ? '100-yr red line' : '25-yr blue line' }))}
               series={[{ name: 'P90', color: '#e74c3c', dash: true, points: t.map((m, i) => [m, fc.ghats_p90[i]]) }, { name: 'P50', color: '#e67e22', width: 2.5, points: t.map((m, i) => [m, fc.ghats_p50[i]]) },
                 { name: 'P10', color: '#f1c40f', dash: true, points: t.map((m, i) => [m, fc.ghats_p10[i]]) }, { name: 'Gauge (observed)', color: '#2e86de', points: obs }]} />
             <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 6 }}><span className="chip">Ensemble <b>20 runs</b></span><span className="chip">Dam outflow <b>{n0(fc.dam_out_cusecs[0])}</b> cusecs</span><span className="chip">Storage <b>{fc.dam_store_pct[0]}%</b></span><span className="chip">Gangapur → Holkar <b>≈ 2.3 h</b></span></div>
           </Card>
           <Card title="Evacuation – people on each ghat (simulated with the plan)">
-            <LineChart height={190} xFormat={(m) => tmin(m)} vline={now}
+            <LineChart height={190} xFormat={(m) => tax(m)} vline={now}
               series={[...['Z-TK', 'Z-LN', 'Z-KS'].map((g) => ({ name: L?.zones?.features.find((f) => f.properties.id === g)?.properties.name || g, color: ZC[g], points: series.map((r) => [r.rel, r[g]]) })),
                 { name: 'Reached safety', color: '#16a085', dash: true, points: series.map((r) => [r.rel, r.safe]) }]} />
           </Card>

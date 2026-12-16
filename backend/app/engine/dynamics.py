@@ -4,9 +4,11 @@ import math
 
 PROFILES = {
     # (peak hour, width, amplitude) gaussian bumps + base
-    "shahi_snan": (0.25, [(7.0, 1.6, 0.95), (11.0, 2.0, 0.35)]),
-    "parvani": (0.20, [(7.5, 2.0, 0.70)]),
-    "normal": (0.15, [(8.0, 2.5, 0.45), (18.5, 1.5, 0.25)]),
+    # Snan peaks around 06:00 (bathing from Brahma muhurta ~04:00 to ~09:00, morning aarti), a smaller late-morning wave,
+    # and the evening Godavari aarti at the ghats around 18:30–19:00
+    "shahi_snan": (0.25, [(6.0, 1.7, 0.95), (10.5, 2.0, 0.35), (18.7, 1.1, 0.42)]),
+    "parvani": (0.20, [(6.3, 2.0, 0.70), (18.7, 1.1, 0.35)]),
+    "normal": (0.15, [(7.0, 2.5, 0.45), (18.6, 1.3, 0.30)]),
 }
 _PEAK = {}
 
@@ -91,6 +93,18 @@ def targets(zones, hour, tsec, profile, mode_mult, scn, gate_zone):
         if zid in tgt:
             tgt[zid] += v
     return tgt
+
+
+# a typical Kumbh day at the ghats – the times the twin can jump to (hour, label, what happens)
+DAY_SCHEDULE = [
+    (3.5, "03:30 Brahma muhurta", "Akhara processions start on Shahi Snan days; ghats fill from the holding areas"),
+    (6.0, "06:00 Peak snan & morning aarti", "Highest bathing load of the day; holding releases and shuttles at their limit"),
+    (9.0, "09:00 Late-morning snan", "Second wave of bathers; return flow to parking starts"),
+    (13.0, "13:00 Midday lull", "Lowest crowd; return shuttles busy"),
+    (16.5, "16:30 Evening arrivals", "Pilgrims move to the ghats for the aarti"),
+    (18.5, "18:30 Godavari Maha-aarti", "Evening aarti at Ramkund and the ghats: second crowd peak"),
+    (21.0, "21:00 Dispersal after aarti", "Ghats empty; heavy outbound walking and shuttle demand"),
+]
 
 
 def step(current, tgt, k=0.12):

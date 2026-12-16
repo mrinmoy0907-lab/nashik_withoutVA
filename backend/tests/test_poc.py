@@ -40,6 +40,17 @@ def test_m1_flood_evacuation(client, H, engine):
         assert [o["score"] for o in opts] == sorted(o["score"] for o in opts)
         v2 = client.post("/api/poc/m1/route", json={"ghat": g["ghat"], "to": opts[-1]["to"]}, headers=h).json()   # any option, not only the first
     assert all(g["chosen"] for g in v2["evac_routes"])
+    # the river grid stays on the mapped river surface; evacuation cameras are offered with their feed
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    G = v2["river_grid"]
+    water = unary_union([shape(g) for g in G["water"]]).buffer(0.0002)
+    cells = [shape(f["geometry"]) for f in G["cells"]["features"]]
+    assert cells and sum(c.difference(water).area for c in cells) / sum(c.area for c in cells) < 0.08
+    cams = v2["cameras"]
+    assert any(c["role"] == "ghat" for c in cams) and all(c["frame"] and len(c["location"]) == 2 for c in cams)
+    assert client.get(cams[0]["frame"], headers=h).status_code == 200
+    assert "min" in v2["stages"]["ENABLE"]["summary"]                      # times carry their unit
     v3 = client.post("/api/poc/m1/approve", headers=h).json()
     assert v3["approved"] and v3["approved"]["routes"]
     alerts = client.get("/api/alerts", headers=h).json()
@@ -146,3 +157,21 @@ def test_m2_detour_on_road_network(client, H, engine):
     assert client.post("/api/poc/m2/detour", json={"id": "nope"}, headers=h).status_code == 400
     client.post("/api/poc/m2/stop", headers=h)
     assert ch.alt_geom is None
+
+
+def test_jump_to_time_of_day(client, H, engine):
+    """Jump the twin's clock to 06:00 (peak snan) and 18:30 (evening aarti); boarding wait never explodes."""
+    from app.poc import m0
+    h = H("admin")
+    w = engine.world
+    for hr in (6.0, 18.5):
+        r = client.post("/api/sim/control", json={"action": "jump", "hour": hr}, headers=h)
+        assert r.status_code == 200, r.text
+        assert abs(((w.hour() - hr + 12) % 24) - 12) < 0.05
+        a = m0.answers(w)
+        assert a["q2"]["total_min"] < 600
+        shut = next((b for b in a["bottlenecks"] if b["id"] == "SHUTTLE"), None)
+        assert shut is None or float(shut["now"].split()[0]) < 300
+    assert client.post("/api/sim/control", json={"action": "jump", "hour": 30}, headers=h).status_code == 400
+    sim = client.get("/api/sim", headers=h).json()
+    assert len(sim["day_schedule"]) >= 6

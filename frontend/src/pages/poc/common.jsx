@@ -5,7 +5,9 @@ export const STAGES = ['DETECT', 'CONNECT', 'FORESEE', 'AI ENGINE', 'ENABLE', 'A
 
 export const n0 = (x) => (x == null ? '—' : Math.round(x).toLocaleString('en-IN'))
 export const n1 = (x) => (x == null ? '—' : (Math.round(x * 10) / 10).toLocaleString('en-IN'))
-export const tmin = (m) => (m == null ? '—' : `T${m >= 0 ? '+' : '−'}${Math.abs(Math.round(m))}`)
+export const tmin = (m) => (m == null ? '—' : `T${m >= 0 ? '+' : '−'}${Math.abs(Math.round(m))} min`)
+// short form for chart axes (the axis says the unit)
+export const tax = (m) => (m == null ? '—' : `T${m >= 0 ? '+' : '−'}${Math.abs(Math.round(m))}m`)
 
 /** Six-stage walkthrough: stepper + the selected stage's detail (render prop). */
 export function SixStages({ stages, render }) {

@@ -132,6 +132,9 @@ Use **🎬 Scenarios** in the top bar to inject events. Use the speed selector o
     - *"How crowded is Ramkund Gate 2 now?"* answers with proof cards (frames, data, time) and map highlights;
     - *"Who is the man in red?"* is refused, because the assistant never identifies people;
     - SOP questions, 30-min summaries and nearest-resource questions also work;
+    - *"Where are 4–5 people together for more than 15 minutes?"* lists the small groups that have stayed in one place on the priority cameras (simulated – SIM – in this edition, which has no video analytics);
+    - *"Find a person in a black shirt and blue jeans"* searches the clothing descriptions of the priority cameras, refreshed every 30 s (colour + garment, bag, cap; simulated – SIM – in this edition) – a description match, never identification;
+    - *"Forecast for the next 2 hours"* gives the zones expected to reach High / Critical, the simulated peaks and the scheduled events;
     - drafts (alert / case) need operator confirmation.
 
 ---
@@ -143,7 +146,7 @@ The department's POC brief is covered end to end, on simulated data (every feed 
 | Page | What it shows |
 |---|---|
 | **M0 · Baseline Snan Day** | The whole access chain NH → Outer Parking → MSRTC shuttle (1,800 buses, each simulated) → Inner Parking → walking corridor → holding areas S1–S3 → Talkuteshwar / Laxminarayan / Kapila Sangam ghats → egress. Live answers to the five baseline questions, circulation map with flow arrows and buses, click a zone for trend + next 3 h, ranked bottlenecks, time to fill, safe capacity per walking cell. |
-| **M1 · Ghat Flood & Evacuation** | Rainfall + Gangapur release → SCS-CN runoff, unit hydrograph, level-pool dam, Muskingum routing (2.3 h), issued Kapila / Nandini stage–discharge tables, 20-run ensemble (P10/P50/P90). Which step / platform / road floods and when; the 60-minute evacuation plan (latest start, extra exits, contraflow), upstream pauses (holding → IP → shuttles → NH), approval → tasks per department → executed on the live twin. Inputs editable live; sensitivity tornado. Calibrated on the 23–26 Jul 2026 flood. |
+| **M1 · Ghat Flood & Evacuation** | Rainfall + Gangapur release → SCS-CN runoff, unit hydrograph, level-pool dam, Muskingum routing (2.3 h), issued Kapila / Nandini stage–discharge tables, 20-run ensemble (P10/P50/P90). Which step / platform / road floods and when; the 60-minute evacuation plan (latest start, extra exits, contraflow), upstream pauses (holding → IP → shuttles → NH), approval → tasks per department → executed on the live twin. River grid clipped to the mapped river surface; cameras on the ghats, holding areas and routes are on the map – click one to see its view during the evacuation (simulated frame, SIM, in this edition). Inputs editable live; sensitivity tornado. Calibrated on the 23–26 Jul 2026 flood. |
 | **M2 · Shuttle Incident at J1** | Breakdown / accident at Pathardi Phata: lanes lost, queue per arm, spillback to J0 and the OP gate, recovery; traffic-police playbook P1–P6 with what each step saves; alternate-route load at J4; T+0 / T+15 / T+45. |
 | **Registers & Models** | Assumption Register (every capacity, threshold, LoS band, rate with justification), Synthetic Data Register (logic, range, seed), model cards, demo-day protocol and probe questions. |
 | **VA Alerts (sample)** | Video-analytics alerts from a fixed sample file (static; see below). |
@@ -200,7 +203,9 @@ plain-language recommendation with one-click actions. Alerts: **Q-02** lanes ful
 ## UI (v2.4 – ICCC workbench look)
 
 - **Light "ICCC" theme by default** (navy sidebar, white top bar); the dark "Control room" theme is under the user menu (top right), with text size, language, alert sound, field view, API docs and *Reset twin (demo)* for R8.
-- **Top bar:** AOI selector (flies the map), search across places, zones, cameras and gates, sim clock, `SIM feed` / `OSM base` source tags, notifications, simulation play/pause and *Scenarios* (speed and fast-forward are inside it).
+- **Top bar:** AOI selector (flies the map), search across places, zones, cameras and gates, sim clock, `SIM feed` / `OSM base` source tags, notifications, simulation play/pause and *Scenarios* (speed, fast-forward and **jump to a time of the mela day** are inside it: 03:30 Brahma muhurta, 06:00 peak snan & morning aarti, 09:00, 13:00 lull, 16:30 evening arrivals, 18:30 Godavari Maha-aarti, 21:00 dispersal – the same buttons are on M0).
+- **Side menu by type or by mela period:** the switch at the top of the menu arranges the same screens *by type* or *by mela period* – Pre-Mela (plan & prepare), During the Mela (operate live), Post-Mela (review & hand over) – each with the departments' use cases inside.
+- **Units everywhere:** scenario times read *T+85 min* (minutes after the scenario started); flows in cusecs, densities in p/m².
 - **Maps:** a 2D / 3D switch and one *Layers* menu split into operational layers, base maps (satellite, streets, topo, dark…), place / street names and 3D options.
 - **P-01 Zones workbench** follows the reference workflow: 1 turn on layers → 2 draw the boundary (snapping to roads / river, overlap check) → 3 fill zone properties → 4 recalculate walkable area (gross − water − stalls − barricades − buildings − steps + usable step × 0.8) → 5 zone in-charge confirms with remarks and an effective period. Draft → Review → Active. The planner can also draw obstructions and add gates there.
 - Icons are plain SVG line icons (no emoji). The click-by-click user journeys for every use case and role are in the shared *User Journeys* doc.

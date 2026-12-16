@@ -94,10 +94,10 @@ def m1_approve(world, user):
         if g["deadline_rel"] is not None:
             dest = world.d["zones"].get(m["routes"].get(g["zone_id"]), {}).get("name")
             raise_or_clear(world, f"M1-EVAC-{g['zone_id']}", True, f"Evacuate {g['name']}" + (f" to {dest}" if dest else "") +
-                           f": start at T+{p['evac_start_rel']:.0f}, clear by T+{g['deadline_rel']:.0f} ({g['people']:,} people)",
+                           f": start at T+{p['evac_start_rel']:.0f} min, clear by T+{g['deadline_rel']:.0f} min ({g['people']:,} people)",
                            "Critical", "Zone in-charge (Police)", world.zone_center(g["zone_id"]), zone_id=g["zone_id"])
     for s_ in p["pause"]:
-        raise_or_clear(world, f"M1-{s_['control']}", True, f"{s_['what']} (from T+{s_['at_rel']:.0f})", "High", s_["dept"], world.zone_center("Z-SG"))
+        raise_or_clear(world, f"M1-{s_['control']}", True, f"{s_['what']} (from T+{s_['at_rel']:.0f} min)", "High", s_["dept"], world.zone_center("Z-SG"))
     return m
 
 
@@ -146,7 +146,7 @@ def m1_view(world):
     return plain({"active": True, "now_rel": round(now, 1), "start": world.tsec_to_iso(m["start"]), "inputs": m["inputs"], "forecast": fc,
                   "plan": p, "approved": m["approved"], "applied": m["applied"], "observed": m["obs"], "stages": stages,
                   "levels_geo": flood_tiers(world, fc, now), "validation": flood.validate_2026(), "river": _river(),
-                  "river_grid": _river_grid(world, fc), "evac_routes": _evac_options(world, m, p),
+                  "river_grid": _river_grid(world, fc), "evac_routes": _evac_options(world, m, p), "cameras": _m1_cameras(world),
                   "alerts": [{"id": a["id"], "title": a["title"], "dept": a.get("owner_dept"), "status": a["status"], "rule": a.get("rule_id")}
                              for a in world.d["alerts"].values() if a.get("rule_id", "").startswith("M1-")]})
 
@@ -167,17 +167,33 @@ def _river_grid(world, fc, cell_m=400.0):
         return None
     line = LineString([to_xy(x, y) for x, y in rv["centreline"]])
     L = line.length
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    from shapely import transform as _tf
+    # the actual river surface (OpenStreetMap water areas) – cells are clipped to it so the grid never spills onto the banks
+    try:
+        water = unary_union([_tf(shape(g), lambda a: np.array([to_xy(x, y) for x, y in a])) for g in rv["water"]]).buffer(0)
+    except Exception:
+        water = None
     travel = 2.3 * 60.0
     t = list(fc["t_min"])
     dt = (t[1] - t[0]) if len(t) > 1 else 15
     q = list(fc["ghats_p50"])
     cells, segs, depth, flow = [], [], [], []
     n = max(1, int(L // cell_m))
+    from shapely.geometry import Polygon as _P
+    taken = _P()
     for i in range(n):
         s0, s1 = i * L / n, (i + 1) * L / n
         seg = substring(line, s0, s1)
-        w = 70 + 50 * (s1 / L)                                   # channel widens towards the ghats
-        poly = seg.buffer(w / 2, cap_style=2)
+        box = seg.buffer(160, cap_style=2)
+        poly = box.intersection(water).difference(taken) if water is not None else None
+        if poly is None or poly.is_empty or poly.area < 400:
+            poly = seg.buffer(18, cap_style=2)                   # no mapped water here: a narrow channel along the centreline
+        if poly.geom_type != "Polygon":                          # keep the main piece only
+            poly = max(getattr(poly, "geoms", [poly]), key=lambda g: g.area)
+        poly = poly.simplify(2)
+        taken = taken.union(poly.buffer(0.5))
         props = {"id": f"R{i + 1:02d}", "km": round(s1 / 1000, 1), "to_ghats_km": round((L - s1) / 1000, 1)}
         cells.append({"type": "Feature", "geometry": mapping(type(poly)([to_ll(x, y) for x, y in poly.exterior.coords])), "properties": props})
         gap = (s1 - s0) * 0.06                                   # small gap so the grid reads as cells
@@ -191,6 +207,35 @@ def _river_grid(world, fc, cell_m=400.0):
     return {"cells": {"type": "FeatureCollection", "features": cells}, "segs": {"type": "FeatureCollection", "features": segs}, "t": t, "q": flow, "depth": depth,
             "centreline": rv["centreline"], "water": rv["water"], "length_km": round(L / 1000, 1),
             "dam": rv["centreline"][0], "note": "© OpenStreetMap contributors"}
+
+
+def _m1_cameras(world):
+    """Cameras that watch the evacuation: on the Sadhugram ghats, the holding areas and the sector between them (plus any
+    camera from the data folder within 250 m). Each with the latest frame address – a live video frame when a feed runs."""
+    from ..geo import from_gj
+    zs = world.d["zones"]
+    want = set(CH.GHATS) | set(CH.HOLDING) | {CH.SECTOR}
+    area = None
+    for z in want:
+        if z in zs:
+            g = from_gj(zs[z]["geometry"]).buffer(250)
+            area = g if area is None else area.union(g)
+    out = []
+    for cid, c in world.d["cameras"].items():
+        if c.get("planned"):
+            continue
+        zid = c.get("zone_id")
+        if zid not in want and not (area is not None and area.contains(world.cam_xy[cid])):
+            continue
+        st = world.cam_state.get(cid, {})
+        video = c.get("live_source") == "video"
+        role = "ghat" if zid in CH.GHATS else "holding" if zid in CH.HOLDING else "route"
+        out.append({"id": cid, "name": c.get("name") or cid, "zone_id": zid, "zone": zs.get(zid or "", {}).get("name"), "role": role,
+                    "location": [round(x, 6) for x in world.camera_ll(cid)], "online": c.get("status") != "offline",
+                    "count": int(st.get("count") or 0), "density": round(float(st.get("density") or 0), 2),
+                    "video": video, "frame": f"/api/video/frame/{cid}.jpg" if video else f"/api/cameras/{cid}/snapshot.svg"})
+    out.sort(key=lambda x: ({"ghat": 0, "holding": 1, "route": 2}[x["role"]], x["id"]))
+    return out
 
 
 WALK_EVAC_MS = 0.9          # m/s – a dense evacuating crowd on the landward roads
@@ -311,16 +356,16 @@ def m1_stages(world, m, fc, p, snap, now):
                    "crowd": measured, "river_cusecs": obs_q, "not_measured": []},
         "CONNECT": {"summary": "As the ghats are cleared the load shifts upstream: holding areas stop releasing, IP fills, shuttles back up at OP, the NH is held by VMS",
                     "peaks": p.get("cascade_peaks") if p else None, "series": (p or {}).get("series", [])[::2]},
-        "FORESEE": {"summary": ((f"Water reaches {first[0]['ghat']} – {first[0]['level']} at T+{first[0]['p50']:.0f} min (earliest T+{first[0]['early']:.0f}); bathers step back. " if first else "No dry level floods within 8 h. ") +
-                                (("Last way out under water: " + "; ".join(f"{g['name']} – {g['deadline_level']} at T+{g['deadline_rel']:.0f}" for g in p["ghats"] if g.get("deadline_rel") is not None)) if p else "")),
+        "FORESEE": {"summary": ((f"Water reaches {first[0]['ghat']} – {first[0]['level']} at T+{first[0]['p50']:.0f} min (earliest T+{first[0]['early']:.0f} min); bathers step back. " if first else "No dry level floods within 8 h. ") +
+                                (("Last way out under water: " + "; ".join(f"{g['name']} – {g['deadline_level']} at T+{g['deadline_rel']:.0f} min" for g in p["ghats"] if g.get("deadline_rel") is not None)) if p else "")),
                     "levels": first[:12], "peak_cusecs": fc["peak_cusecs"], "peak_t": fc["peak_t_min"], "blue_line": fc["blue_line_cusecs"],
                     "risk_points": risk_pts[:8]},
         "AI ENGINE": {"summary": "SCS-CN runoff + Gangapur level-pool + Muskingum routing + issued stage–discharge tables, 20-member ensemble; evacuation = network flow with Weidmann exits; crowd from the corridor chain model",
                       "models": [x for x in MODELS if x["id"] in ("MC-2", "MC-3")],
                       "false_alarm": "A flood alert needs the ensemble's P90 to reach an occupied level within 90 min and two consecutive forecasts to agree; the forecast is bias-corrected to the gauge every 5 min."},
-        "ENABLE": {"summary": (f"Start evacuation at T+{p['evac_start_rel']:.0f}; {len(p['measures'])} extra measure(s); pause upstream in 4 steps" if p and p.get("evac_start_rel") is not None else "No evacuation needed"),
+        "ENABLE": {"summary": (f"Start evacuation at T+{p['evac_start_rel']:.0f} min; {len(p['measures'])} extra measure(s); pause upstream in 4 steps" if p and p.get("evac_start_rel") is not None else "No evacuation needed"),
                    "plan": p},
-        "ACT": {"summary": ("Plan approved by " + m["approved"]["by"] + f" at T+{m['approved']['at_rel']:.0f}; executing" if m["approved"] else "Waiting for the commander to approve the plan"),
+        "ACT": {"summary": ("Plan approved by " + m["approved"]["by"] + f" at T+{m['approved']['at_rel']:.0f} min; executing" if m["approved"] else "Waiting for the commander to approve the plan"),
                 "alerts": [{"id": a["id"], "title": a["title"], "dept": a.get("owner_dept"), "status": a["status"]} for a in world.d["alerts"].values() if a.get("rule_id", "").startswith("M1-")]},
     }
 
@@ -564,9 +609,9 @@ def m2_view(world):
                    "row": row, "op_pct": snap["op"]["pct"]},
         "CONNECT": {"summary": f"Shuttles held at the site: {snap['shuttle']['held_j1']} · boarding queue at OP {snap['op']['pilgrims_waiting']:,} pilgrims · IP arrivals {snap['flows'].get('ip_arrive_ppm', 0):.0f}/min · " + (f"detour {m['detour']['label']} takes {base['j4_extra_pcu_h']} pcu/h" if m.get("detour") else f"{len(m.get('detours') or [])} detour options found on the road network"),
                     "shuttle": snap["shuttle"]},
-        "FORESEE": {"summary": f"Clearance {base['clearance_min']} min; S-arm queue peaks at {base['peak_queue_m']['S']:,} m; spillback to J0 " + (f"at T+{base['spillback_J0_min']:.0f}" if base["spillback_J0_min"] is not None else "avoided") +
-                               ", to the OP gate " + (f"at T+{base['spillback_OP_min']:.0f}" if base["spillback_OP_min"] is not None else "avoided") +
-                               f"; recovered " + (f"at T+{base['recovered_min']:.0f}" if base["recovered_min"] is not None else "beyond 4 h"),
+        "FORESEE": {"summary": f"Clearance {base['clearance_min']} min; S-arm queue peaks at {base['peak_queue_m']['S']:,} m; spillback to J0 " + (f"at T+{base['spillback_J0_min']:.0f} min" if base["spillback_J0_min"] is not None else "avoided") +
+                               ", to the OP gate " + (f"at T+{base['spillback_OP_min']:.0f} min" if base["spillback_OP_min"] is not None else "avoided") +
+                               f"; recovered " + (f"at T+{base['recovered_min']:.0f} min" if base["recovered_min"] is not None else "beyond 4 h"),
                     "link_s_m": round(link_s), "op_link_m": round(op_link)},
         "AI ENGINE": {"summary": "Stalled-bus detection from shuttle GPS (AVL: bus stopped off-schedule on the carriageway) or a patrol report; lane-group queueing model (input–output) with spillback; playbook effects by counterfactual re-runs",
                       "models": [x for x in MODELS if x["id"] in ("MC-4", "MC-1")]},

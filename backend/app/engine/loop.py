@@ -62,6 +62,36 @@ class Engine:
         self.clients = clients
 
     # ---------------------------------------------------------------- tick
+    def jump(self, hour):
+        """Move the twin's clock forward to the next time it is `hour` o'clock (IST) – e.g. 06:00 peak snan or 18:30
+        evening aarti. Crowd zones are put at their level for that time, the corridor chain is re-warmed to the new clock,
+        and 10 minutes are run so measurements, forecasts and bottlenecks are current."""
+        from datetime import timedelta
+        from ..config import SIM_STEP_SECONDS
+        from ..poc import m0, scenarios as poc_scn
+        w = self.world
+        st = poc_scn.S(w)
+        if st.get("m1") or st.get("m2"):
+            raise ValueError("End the running M1 / M2 scenario before changing the time of day")
+        settle_ticks = 20
+        dh = (float(hour) - w.hour()) % 24
+        sec = int(dh * 3600) - settle_ticks * SIM_STEP_SECONDS
+        if sec < 0:
+            sec += 24 * 3600
+        sec -= sec % SIM_STEP_SECONDS
+        w.t += timedelta(seconds=sec)
+        simulator.settle(w)
+        try:
+            m0.init(w)
+        except Exception:  # pragma: no cover
+            log.exception("POC corridor model failed to re-warm")
+        for _ in range(settle_ticks):
+            self.tick(broadcast=False)
+        self.forecaster.run_all(w)
+        w.persist_clock()
+        w.log("sim", "clock", f"Twin clock moved to {w.iso()[11:16]} (+{sec / 3600:.1f} h)")
+        return w.iso()
+
     def tick(self, broadcast=True):
         w = self.world
         t0 = time.time()

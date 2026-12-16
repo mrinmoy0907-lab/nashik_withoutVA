@@ -86,6 +86,22 @@ def _ts(world, iso):
 
 
 # --------------------------------------------------------------------------------- tick
+def settle(world):
+    """Put every (non-corridor) zone straight at its target density for the current clock – used after a time jump."""
+    s = world.settings
+    profile = s.get("day_profile", "shahi_snan")
+    mode_mult = 1.0 if s.get("mode", "peak") == "peak" else 0.6
+    zspec = {zid: {"base_peak": z.get("base_peak", 1.0), "type": z["type"], "area": z.get("net_area_m2", 1000)}
+             for zid, z in world.d["zones"].items()}
+    gz = {g["id"]: g["zone_id"] for g in world.d["gates"].values()}
+    world.scn["events"] = dynamics.calendar_events(world)
+    tg = dynamics.targets(zspec, world.hour(), world.tsec, profile, mode_mult, world.scn, gz)
+    poc = getattr(world, "poc_zones", ())
+    for zid, v in tg.items():
+        if zid not in poc:
+            world.truth[zid] = v
+
+
 def tick(world):
     s = world.settings
     rng = world.rng
