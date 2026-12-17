@@ -42,6 +42,18 @@ class Engine:
                      owner="zone", playbook="PB-CROWD", active=True, version=1, notify=["Control room"], updated_by="upgrade", history=[])
             self.world.d["rules"]["FL-01"] = r
             self.world.save("rules", r)
+        for r in (dict(id="EV-08", name="Weapon seen (religious items such as trishul exempt)", type="event", event_type="weapon", scope={}, mode="all",
+                       min_duration_min=0, severity="Critical", owner="Police", playbook="PB-POLICE", active=True),
+                  dict(id="EV-09", name="Traffic jam on approach road", type="event", event_type="traffic_jam", scope={}, mode="all",
+                       min_duration_min=0, severity="Medium", owner="Traffic", playbook="PB-TRAFFIC", active=True)):
+            if r["id"] not in self.world.d["rules"]:
+                r.update(version=1, notify=["Control room"], updated_by="upgrade", history=[])
+                self.world.d["rules"][r["id"]] = r
+                self.world.save("rules", r)
+        for rid, dept in (("weapon", "Police"), ("traffic_jam", "Traffic")):
+            if rid not in self.world.d["routing_table"]:
+                self.world.d["routing_table"][rid] = {"id": rid, "dept": dept}
+                self.world.save("routing_table", self.world.d["routing_table"][rid])
         simulator.init_feeds(self.world)
         from ..poc import m0
         try:

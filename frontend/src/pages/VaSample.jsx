@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { api } from '../api'
 import { useAsync } from '../store'
 import { Badge, Card, Kpi, LineChart, PageHead, Table } from '../components/ui'
+import VaModels from '../components/VaModels'
 
 // Video analytics in this edition: a fixed sample file of vendor webhook alerts.
 // Nothing here is live, updated or simulated. Names and camera addresses are hidden.
@@ -94,6 +95,7 @@ export default function VaSample() {
           { h: 'Position', r: (r) => <Box box={r.box} /> }]} />
       </Card>
       <div className="muted" style={{ fontSize: 12 }}>{v.source}</div>
+      <div style={{ marginTop: 12 }}><VaModels note="This edition runs no video analytics of its own: the table says what a VA engine is expected to detect, and the counts below come only from an external VA webhook feed (POST /api/ingest/va) once it sends detections. Religious items – trishul, gada, chakra, danda, chimta, shankh, dhwaja – are never treated as weapons." /></div>
     </div>
   )
 }

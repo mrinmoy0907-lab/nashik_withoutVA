@@ -285,7 +285,7 @@ def on_event(world, ev):
     dept = rt.get(etype, rule.get("owner"))
     labels = {"fall": "Person fall", "women_safety": "Woman hailing / isolation", "loitering": "Loitering",
               "abandoned_object": "Abandoned object", "watchlist_match": "Watch-list match", "vehicle_intrusion": "Vehicle in pedestrian zone",
-              "field_report": "Field report", "crowd": "Crowd"}
+              "field_report": "Field report", "crowd": "Crowd", "weapon": "Weapon seen", "traffic_jam": "Traffic jam"}
     zname = world.d["zones"][zid]["name"] if zid else "road"
     title = f"{labels.get(etype, etype)} at {zname}" + (" (water edge)" if danger else "")
     if ev.get("title"):

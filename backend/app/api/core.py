@@ -238,3 +238,43 @@ async def messages(channel: str = None, ref: str = None, limit: int = 200, user=
     if user["role"] not in ("R8", "R2", "R1"):
         ms = [m for m in ms if m["channel"] not in ("SMS",) or m.get("target") == user["id"]]
     return sorted(ms, key=lambda m: m["id"], reverse=True)[:limit]
+
+
+@router.post("/api/ingest/va")
+async def ingest_va(request: Request):
+    """External VA webhook. This edition runs no video analytics of its own; detections a VA engine sends here (agreed schema
+    or the VA vendor's alert format) are logged, turned into alerts by the event rules and answered by the assistant.
+    Camera addresses and pictures are dropped and names are never stored."""
+    key = request.headers.get("x-api-key")
+    if key != INGEST_KEY:
+        tok = request.headers.get("authorization", "")[7:]
+        u = auth.verify(tok) if tok else None
+        if not u or u["role"] not in ("R8", "R2"):
+            raise HTTPException(401, "Invalid ingest key")
+    from ..services import va_analytics as vaa
+    body = await request.json()
+    msgs = body if isinstance(body, list) else [body]
+    w = W()
+    res = []
+    for m in msgs:
+        try:
+            if "event_type" in m:
+                pipeline.validate(m)
+            r = vaa.ingest(w, m)
+            a = r.get("alert")
+            res.append({"camera_id": m.get("camera_id") or m.get("cameraId"), "event_type": r["type"], "ok": True,
+                        "alert": a["id"] if a else None, "note": r.get("note")})
+        except Exception as e:
+            res.append({"ok": False, "error": str(e)})
+    return {"accepted": sum(1 for r in res if r["ok"]), "results": res}
+
+
+@router.get("/api/va/analytics")
+async def va_analytics_view(minutes: int = 60, u=Depends(current_user)):
+    """What a VA engine is expected to detect (catalogue) and what an external VA feed sent in the last minutes."""
+    from ..services import va_analytics as vaa
+    w = W()
+    rows = vaa.recent(w, minutes=max(1, min(minutes, 720)))
+    if u.get("role") not in ("R1", "R2", "R3", "R8") and not (u.get("role") == "R4" and u.get("dept") == "Police"):
+        rows = [r for r in rows if r["type"] != "watchlist_match"]
+    return {**vaa.summary(w, minutes), "events": rows[:200], "vehicles": vaa.vehicles(w), "religious_exempt": vaa.RELIGIOUS[:12]}

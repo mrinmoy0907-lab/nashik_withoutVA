@@ -132,7 +132,12 @@ Use **🎬 Scenarios** in the top bar to inject events. Use the speed selector o
     - *"How crowded is Ramkund Gate 2 now?"* answers with proof cards (frames, data, time) and map highlights;
     - *"Who is the man in red?"* is refused, because the assistant never identifies people;
     - SOP questions, 30-min summaries and nearest-resource questions also work;
-    - *"Where are 4–5 people together for more than 15 minutes?"* and *"Find a person in a black shirt and blue jeans"* need video analytics – this edition says so plainly instead of guessing;
+    - every question gets an answer – there is no "needs video analytics" refusal. Groups and clothing are answered from what a
+      feed gives (twin crowd model; people's positions and clothing only once an external VA feed sends them);
+    - once an external VA webhook feed (`POST /api/ingest/va`, agreed schema or the vendor's alert format) sends detections,
+      *"kahin hathiyar dikha?"*, *"anyone loitering?"*, *"any woman in danger?"*, *"traffic jam?"* (plus ITMS road speeds),
+      *"unattended bag?"* are answered from it; trishul, gada, chakra and other religious items are never treated as weapons;
+    - any other question is searched across alerts, detections and the static VA sample and answered with the situation now;
     - *"Forecast for the next 2 hours"* gives the zones expected to reach High / Critical, the simulated peaks and the scheduled events;
     - drafts (alert / case) need operator confirmation.
 

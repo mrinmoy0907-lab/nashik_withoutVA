@@ -4,7 +4,9 @@ import { api } from '../api'
 import { useLive } from '../store'
 import { Badge } from './ui'
 
-const EXAMPLES = ['How crowded is Ramkund Gate 2 now?', 'Forecast for the next 2 hours', 'Find a child wearing a yellow frock', 'Will Laxman Kund reach critical? forecast',
+const EXAMPLES = ['How crowded is Ramkund Gate 2 now?', 'Any weapon seen in the last hour?', 'Is there a traffic jam? Vehicles per minute',
+  'Any woman in danger or being harassed?', 'Anyone loitering near Ramkund?', 'Forecast for the next 2 hours', 'Where are 4-5 people together for more than 15 minutes?',
+  'Find a person in a black shirt and blue jeans', 'Find a child wearing a yellow frock', 'Will Laxman Kund reach critical? forecast',
   'Summarise the last 30 minutes', 'Nearest ambulance to Naroshankar Ghat', 'SOP for abandoned object', 'What does CAM-RK-02 show?']
 
 export default function Assistant({ initial, onHighlight, compact }) {
@@ -46,7 +48,7 @@ export default function Assistant({ initial, onHighlight, compact }) {
         {hist.length === 0 && (
           <div className="muted" style={{ fontSize: 13 }}>
             Ask what cameras show and what the twin knows. Answers always show proof. The assistant never identifies people, never controls cameras and never creates alerts without your confirmation.
-            <div className="row" style={{ marginTop: 8 }}>{EXAMPLES.slice(0, compact ? 4 : 7).map((e) => <span key={e} className="chip" onClick={() => ask(e)}>{e}</span>)}</div>
+            <div className="row" style={{ marginTop: 8 }}>{EXAMPLES.slice(0, compact ? 4 : 9).map((e) => <span key={e} className="chip" onClick={() => ask(e)}>{e}</span>)}</div>
           </div>
         )}
         {hist.map((m, i) => (

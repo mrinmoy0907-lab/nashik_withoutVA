@@ -89,7 +89,11 @@ def describe_scenes(world):
     for a in world.d["alerts"].values():
         if a.get("camera_id") and world.tsec - a["created_tsec"] < 300 and a["type"] not in ("crowd",):
             recent_events.setdefault(a["camera_id"], []).append(a["type"].replace("_", " "))
-    for cid, cam in ():                               # scene descriptions need video analytics – not in this edition
+    from . import va_analytics as _vaa
+    fed = {r["camera_id"] for r in _vaa.recent(world, minutes=5) if r.get("camera_id")}   # cameras an external VA feed reports on
+    for cid, cam in world.d["cameras"].items():
+        if cid not in fed or cam.get("status") == "offline":
+            continue
         st = world.cam_state[cid]
         z = world.d["zones"].get(cam.get("zone_id") or "", {})
         lvl = _level(st["density"])
@@ -245,7 +249,34 @@ def tool_outlook(world, minutes=120, aoi=None):
     return {"horizon_min": hz, "zones": rows, "events": ev}
 
 
+VA_LABEL = {"weapon": "weapon", "traffic_jam": "traffic jam", "vehicle_count": "vehicle count", "loitering": "loitering",
+            "women_safety": "woman in distress", "fall": "person fall", "abandoned_object": "abandoned object",
+            "vehicle_intrusion": "vehicle in pedestrian zone", "watchlist_match": "watch-list match", "crowd": "crowd count", "face": "face (not enrolled)"}
+VA_INTENTS = [
+    ("weapon", r"weapon|\bguns?\b|pistol|revolver|rifle|knife|knives|sword|talwar|hathiyar|chaa?ku|katta|\baxe\b|machete|armed|trishul|trident"),
+    ("women_safety", r"(women|woman|mahila|ladies|lady|girl|female|aurat)\w*\b.*\b(danger|unsafe|safe|safety|harass\w*|distress|trouble|sos|help|attack\w*|follow\w*|chas\w*|encircl\w*|surround\w*|alone|khatre)"
+                     r"|harass|eve.?teas|\bsos\b|distress|molest|chased|being followed|encircl"),
+    ("traffic_jam", r"traffic|\bjam\b|jammed|congest|road (block|choke)|vehicles?|gaa?di|\bcars?\b|\bbus(es)?\b|trucks?|two.?wheeler|\bbikes?\b|\bauto\b|rickshaw|anpr"),
+    ("loitering", r"loiter|hanging around|suspicious\w* (person|people|standing|waiting)|ghoom|idle for long|same place for"),
+    ("fall", r"\bfall\b|\bfell\b|fallen|slip\w*|collaps\w*|faint\w*|gir (gaya|gayi|gaye)"),
+    ("abandoned_object", r"abandon\w*|unattended|left (bag|object|luggage)|suspicious (bag|object|package)|lawaa?ris|bomb"),
+]
+
+
+def tool_va_events(world, types=None, zone_id=None, minutes=60):
+    """VA events (from the VA webhook, video analytics or SIM) in the last N minutes."""
+    from . import va_analytics as vaa
+    rows = vaa.recent(world, types=types, minutes=minutes, zone_id=zone_id)
+    return [{k: r.get(k) for k in ("time", "type", "label", "camera_id", "zone_id", "confidence", "alert_id", "note", "source", "count", "lon", "lat")} for r in rows]
+
+
 TOOLS_SPEC = [
+    {"type": "function", "function": {"name": "va_events", "description": "Video-analytics detections in the last N minutes: weapon (religious items like trishul are logged, not alarmed), traffic_jam, vehicle_count, loitering, women_safety, fall, abandoned_object, vehicle_intrusion",
+                                      "parameters": {"type": "object", "properties": {"types": {"type": "array", "items": {"type": "string"}}, "place": {"type": "string"}, "minutes": {"type": "integer"}}}}},
+    {"type": "function", "function": {"name": "video_feeds", "description": "Recorded / live video feeds: position on each recording's loop since system start, people counted, density, detections",
+                                      "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "vehicles", "description": "Latest vehicle count per road camera (per minute, by class) with speed",
+                                      "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "zone_status", "description": "Live crowd density, class, trend, coverage and forecast for a zone, gate or camera",
                                       "parameters": {"type": "object", "properties": {"place": {"type": "string"}}, "required": ["place"]}}},
     {"type": "function", "function": {"name": "camera_frames", "description": "Latest frames and scene descriptions from cameras covering a place",
@@ -315,7 +346,7 @@ def ask(world, question, user, context=None):
 
 def _run_tool(world, name, args, tools_used, proofs, highlights):
     tools_used.append({"tool": name, "args": args})
-    if name in ("zone_status", "camera_frames", "nearest_resource", "recent_alerts") and args.get("place"):
+    if name in ("zone_status", "camera_frames", "nearest_resource", "recent_alerts", "va_events") and args.get("place"):
         place = resolve_place(world, args["place"])
         if not place:
             return {"error": f"Unknown place {args['place']}"}
@@ -363,6 +394,25 @@ def _run_tool(world, name, args, tools_used, proofs, highlights):
         proofs.append({"type": "data", "title": f"Next {o['horizon_min']} min – zones", "data": o["zones"][:12], "time": world.iso()})
         highlights["zones"] += [r["zone_id"] for r in o["zones"][:5]]
         return o
+    if name == "va_events":
+        zid = place["zone_id"] if place else None
+        ev = tool_va_events(world, args.get("types") or None, zid, int(args.get("minutes") or 60))
+        proofs.append({"type": "data", "title": "Video-analytics detections", "data": ev[:40], "time": world.iso()})
+        cams = list(dict.fromkeys(e["camera_id"] for e in ev if e.get("camera_id") in world.d["cameras"]))[:4]
+        for f in tool_frames(world, cams):
+            proofs.append({"type": "frame", "title": f["camera_id"], **f})
+        highlights["cameras"] += cams
+        return ev
+    if name == "video_feeds":
+        v = tool_video_feeds(world)
+        proofs.append({"type": "data", "title": "Video feeds", "data": v, "time": world.iso()})
+        return v
+    if name == "vehicles":
+        from . import va_analytics as vaa
+        v = vaa.vehicles(world)
+        proofs.append({"type": "data", "title": "Vehicle count per road camera (per min)", "data": v, "time": world.iso()})
+        highlights["cameras"] += [r["camera_id"] for r in v[:4] if r["camera_id"] in world.d["cameras"]]
+        return v
     if name == "recent_alerts":
         al = tool_alerts(world, place["zone_id"] if place else None, int(args.get("minutes") or 30))
         proofs.append({"type": "data", "title": "Alerts", "data": al, "time": world.iso()})
@@ -390,12 +440,12 @@ def _ask_rules(world, q, context):
     place = resolve_place(world, q) or (resolve_place(world, context.get("zone_id", "")) if context.get("zone_id") else None)
     if context.get("camera_id") and not place:
         place = {"kind": "camera", "id": context["camera_id"], "zone_id": world.d["cameras"][context["camera_id"]].get("zone_id")}
-    # groups standing together / people by clothing need video analytics – not part of this edition
-    if (re.search(r"\b(group|together|gather\w*|huddl\w*|loiter\w*)\b", ql) and re.search(r"\b(person|persons|people|men|women|group|together)\b", ql)) or \
-            any(c is not None or g != "child" for c, g in scene_watch.parse_attributes(q)):
-        return ("This needs video analytics on the camera feeds (people standing together, clothing of people in view). This edition of the "
-                "portal has no video analytics, so it cannot answer that. It can answer crowd levels, the forecast for the next 2 hours, "
-                "alerts, SOPs and nearest resources."), 1.0, tools_used, proofs, highlights, None
+    vf = _ask_videos(world, ql, tools_used, proofs, highlights)
+    if vf:
+        return vf
+    va = _ask_va(world, q, ql, place, tools_used, proofs, highlights)
+    if va:
+        return va
     # small groups standing together for a long time
     if re.search(r"\b(group|together|gather\w*|huddl\w*|loiter\w*|standing|crowding)\b", ql) and re.search(r"\b(person|persons|people|men|women|group|together)\b", ql):
         nums = [int(n) for n in re.findall(r"\b(\d{1,2})\b", ql)]
@@ -410,7 +460,7 @@ def _ask_rules(world, q, context):
                    ". Check the frames before sending anyone; it may be a family resting.")
             return ans, 0.82, tools_used, proofs, highlights, None
         return (f"No group of {n_min}–{n_max} people has stayed together in one place for {mins} min or more on the "
-                f"{sum(1 for c in world.d['cameras'].values() if c.get('priority'))} priority cameras right now."), 0.8, tools_used, proofs, highlights, None
+                f"cameras right now (twin crowd model; positions of people come only from an external VA feed in this edition)."), 0.8, tools_used, proofs, highlights, None
     # crowd forecast for the next hours (no place named → all zones)
     if re.search(r"\b(forecast|outlook|predict\w*|next\s+\d*\s*(hour|hours|hrs|h|min|minutes))\b", ql) and not place:
         hm = re.search(r"(\d+(?:\.\d)?)\s*(hour|hours|hrs|h)\b", ql)
@@ -459,7 +509,7 @@ def _ask_rules(world, q, context):
                                                                                       "last_seen_lat": top["location"][1], "last_seen_place": top["camera_id"]}}
             return ans, min(0.9, 0.65 + 0.05 * len(hits)), tools_used, proofs, highlights, draft
         return (f"Nobody matching “{lf}” was seen on the priority cameras in the last {int(mm.group(1)) if mm else 60} min. "
-                "Clothing is read only on priority cameras every 30 s."), 0.75, tools_used, proofs, highlights, None
+                "In this edition clothing comes only from person attributes sent by an external VA feed; none matched."), 0.75, tools_used, proofs, highlights, None
     # person search by description
     if re.search(r"\b(find|search|look(ing)? for|where is|spot|any)\b.*\b(child|boy|girl|man|woman|person|kid|wearing|shirt|saree|sari|kurta|frock|dress|alone)\b", ql) \
             or re.search(r"\bwearing\b", ql):
@@ -520,9 +570,248 @@ def _ask_rules(world, q, context):
         if "draft alert" in ql or "raise alert" in ql:
             draft = {"kind": "alert", "label": "Draft crowd alert", "data": {"zone_id": place["zone_id"], "title": f"Operator alert: crowd at {st['zone']}", "severity": "High"}}
         return answer, conf, tools_used, proofs, highlights, draft
-    return ("I could not find a place, camera or topic in the question. Try e.g. “How crowded is Ramkund Gate 2 now?”, "
-            "“Find a girl in a yellow frock”, “Anyone in a black shirt and blue jeans?”, “Where are 4–5 people together for more than 15 minutes?”, "
-            "“Forecast for the next 2 hours”, “Summarise the last 30 minutes”, or “SOP for medical emergency”."), 0.2, tools_used, proofs, highlights, None
+    return _ask_anything(world, q, ql, tools_used, proofs, highlights)
+
+
+def _minutes_in(ql, default=60):
+    hm = re.search(r"(?:last|past|pichhle|pichle)\s*(\d+(?:\.\d)?)\s*(hour|hours|hrs|h|ghante)\b", ql)
+    mm = re.search(r"(?:last|past|pichhle|pichle)\s*(\d+)\s*(min|mins|minutes|minute)", ql)
+    if hm:
+        return int(float(hm.group(1)) * 60)
+    if mm:
+        return int(mm.group(1))
+    if re.search(r"\btoday|aaj\b", ql):
+        return 24 * 60
+    return default
+
+
+def _where(world, e):
+    z = world.d["zones"].get(e.get("zone_id") or "", {}).get("name")
+    c = world.d["cameras"].get(e.get("camera_id") or "", {}).get("name")
+    return z or c or e.get("camera_id") or "unknown camera"
+
+
+def tool_video_feeds(world):
+    """No video runs in this edition."""
+    return []
+
+
+def _tool_video_feeds_unused(world):
+    from . import va_analytics as vaa
+    out = []
+    for f in videova.feeds.values():
+        if not f.get("camera_id"):
+            continue
+        cid = f["camera_id"]
+        st = world.cam_state.get(cid, {})
+        pos, loops = videova.playhead(f["duration_s"]) if f.get("duration_s") else (None, None)
+        ev = [r for r in vaa.recent(world, minutes=60, camera_id=cid) if r["type"] not in ("vehicle_count", "crowd")]
+        veh = vaa.vehicle_state(world).get(cid)
+        out.append({"feed": f["id"], "camera_id": cid, "name": world.d["cameras"].get(cid, {}).get("name", cid), "status": f.get("status"),
+                    "length_s": f.get("duration_s"), "position_s": round(pos, 1) if pos is not None else None, "loops": loops,
+                    "people": f.get("count"), "density": round(st.get("density", 0), 2) if st else None,
+                    "zone": world.d["zones"].get(world.d["cameras"].get(cid, {}).get("zone_id") or "", {}).get("name"),
+                    "vehicles_per_min": veh["total"] if veh else None, "detections_60min": len(ev),
+                    "latest_detection": f"{VA_LABEL.get(ev[0]['type'], ev[0]['type'])} at {ev[0]['time'][11:16]}" if ev else None})
+    return out
+
+
+def _mmss(s):
+    s = int(s or 0)
+    return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
+
+
+def _ask_videos(world, ql, tools_used, proofs, highlights):
+    """This edition runs no video: say where camera information comes from."""
+    if re.search(r"\b(videos?|recordings?|clips?|footage|video feeds?)\b", ql):
+        return (_sample_line() + " This edition of the portal does not play or analyse videos; detections arrive only from an external "
+                "VA webhook feed and are answered from it."), 0.8, tools_used, proofs, highlights, None
+    return None
+
+
+def _sample_line():
+    try:
+        from . import va_sample
+        d = va_sample.summary()
+        if not d.get("total"):
+            return ""
+        f = d["faces"]
+        return (f"Static VA sample file: {d['total']} vendor alerts ({', '.join(f'{n} {k}' for k, n in d['by_type'].items())}) from "
+                f"{d['first'][:16].replace('T', ' ')} to {d['last'][11:16]}; crowd estimate peaks " +
+                ", ".join(f"{c['camera']} {c['peak']}" for c in d["crowd"][:3]) +
+                f"; faces: {f['not_enrolled']} not enrolled, {f['watchlist']} watch-list match(es) – names are never shown.")
+    except Exception:
+        return ""
+
+
+def _ask_videos_unused(world, ql, tools_used, proofs, highlights):
+    if not re.search(r"\b(videos?|recordings?|clips?|footage|cctv feeds?|video feeds?|playing|loop\w*)\b", ql):
+        return None
+    from . import videova
+    tools_used.append({"tool": "video_feeds", "args": {}})
+    v = tool_video_feeds(world)
+    proofs.append({"type": "data", "title": "Video feeds", "data": v, "time": world.iso()})
+    run = [x for x in v if x["status"] == "running"]
+    highlights["cameras"] += [x["camera_id"] for x in run[:6]]
+    for x in run[:3]:
+        proofs.append({"type": "frame", "title": x["camera_id"], "camera_id": x["camera_id"], "frame_url": f"/api/video/frame/{x['camera_id']}.jpg",
+                       "description": f"{x['people']} people counted", "time": world.iso(), "fresh": True})
+    if not v:
+        return ("No video feed is running. Recordings put in the data folder (videos) or added on Administration ▸ Video Analytics start "
+                "playing from system start and loop at their own length."), 0.8, tools_used, proofs, highlights, None
+    up = time.time() - videova.T0
+    txt = (f"{len(run)} of {len(v)} video feed(s) running; recordings started together {_mmss(up)} ago and each loops at its own length. " +
+           "; ".join(f"{x['name']}" + (f" ({x['zone']})" if x["zone"] else "") + f": {x['people'] if x['people'] is not None else '—'} people"
+                     + (f", {x['density']} p/m²" if x["density"] else "")
+                     + (f", at {_mmss(x['position_s'])} of {_mmss(x['length_s'])}, loop {x['loops'] + 1}" if x["length_s"] else ", live stream")
+                     + (f", {x['vehicles_per_min']} vehicles/min" if x["vehicles_per_min"] is not None else "")
+                     + (f", {x['detections_60min']} detection(s) in 60 min (latest {x['latest_detection']})" if x["detections_60min"] else "")
+                     for x in v[:8]) + ".")
+    return txt, 0.88, tools_used, proofs, highlights, None
+
+
+def _ask_va(world, q, ql, place, tools_used, proofs, highlights):
+    """Questions about what the video analytics detected: weapon, women in distress, traffic / vehicles, loitering, fall,
+    abandoned object. Answers from the VA event log (VA webhook, video analytics, SIM) – any wording, any place."""
+    kinds = [k for k, pat in VA_INTENTS if re.search(pat, ql)]
+    if not kinds:
+        return None
+    if "loitering" in kinds and re.search(r"\b\d{1,2}\s*[-–to]+\s*\d{1,2}\b|\bgroup\b|together", ql):
+        return None                                              # "4–5 people together for 15 min" → group dwell
+    mins = _minutes_in(ql, 60)
+    pl = place if place and place.get("zone_id") else None
+    parts = []
+    conf = 0.86
+    for k in kinds:
+        if k == "traffic_jam":
+            v = _run_tool(world, "vehicles", {}, tools_used, proofs, highlights)
+            jams = _run_tool(world, "va_events", {"types": ["traffic_jam"], "minutes": mins}, tools_used, proofs, highlights)
+            open_j = [a for a in world.d["alerts"].values() if a.get("type") == "traffic_jam" and a["status"] in ("Detected", "Assigned", "Responding")]
+            slow_roads = sorted(((r, world.edges[e].get("name") or e) for e, r in world.road_ratio.items() if r < 0.4), key=lambda x: x[0])
+            names = list(dict.fromkeys(n for _, n in slow_roads))
+            itms = (f"Road speeds (ITMS): {len(slow_roads)} segment(s) under 40% of free speed" + (f" – {', '.join(names[:4])}" if names else "")
+                    + "." if slow_roads else "Road speeds (ITMS): traffic moving on all segments.")
+            if world.closures:
+                itms += f" {len(world.closures)} road closure(s) active."
+            if not v and not jams:
+                parts.append("No camera vehicle-count feed has reported in the last 15 min. " + itms)
+                continue
+            tot = sum(r["per_min"] for r in v)
+            txt = (f"Vehicles: {tot} per min on {len(v)} road camera(s)" + (" – " + "; ".join(
+                f"{r['name']} {r['per_min']}/min ({', '.join(f'{n} {c}' for c, n in r['by_class'].items() if n)}), {r['speed_kmh'] if r['speed_kmh'] is not None else '—'} km/h"
+                for r in v[:4]) if v else "") + ". ")
+            slow = [r for r in v if r.get("speed_kmh") is not None and r["speed_kmh"] < 10]
+            if jams or slow:
+                txt += (f"Traffic jam: {len(jams)} detection(s) in the last {mins} min" + (", latest " + "; ".join(
+                    f"{_where(world, e)} at {e['time'][11:16]} – {e['label'] or ''}" for e in jams[:3]) if jams else "") +
+                        (f"; slow (<10 km/h) now at {', '.join(r['name'] for r in slow)}" if slow else "") +
+                        (f"; {len(open_j)} open jam alert(s) with Traffic Police" if open_j else "") + ".")
+            else:
+                txt += "No traffic jam – all road cameras show moving traffic."
+            parts.append(txt + " " + itms)
+            continue
+        ev = _run_tool(world, "va_events", {"types": [k], "place": pl["id"] if pl else None, "minutes": mins}, tools_used, proofs, highlights)
+        where = f" at {world.d['zones'][pl['zone_id']]['name']}" if pl else ""
+        if k == "weapon":
+            real = [e for e in ev if not e.get("note")]
+            rel = [e for e in ev if e.get("note")]
+            if real:
+                txt = (f"Weapon: {len(real)} detection(s){where} in the last {mins} min – " + "; ".join(
+                    f"{e['label'] or 'weapon'} on {_where(world, e)} at {e['time'][11:16]} (confidence {e['confidence']}" + (f", alert {e['alert_id']}" if e.get("alert_id") else "") + ")"
+                    for e in real[:4]) + ". Police QRT is routed on each alert; verify on the frame.")
+            else:
+                txt = f"No weapon seen{where} in the last {mins} min."
+            if rel:
+                kinds_rel = sorted({(e['label'] or 'religious item').lower() for e in rel})
+                txt += f" {len(rel)} religious item(s) ({', '.join(kinds_rel[:5])}) were seen and NOT treated as weapons."
+            if re.search(r"trishul|trident|gada|chakra|danda|chimta|religio|mytholog", ql):
+                txt = ("Trishul, gada, chakra, danda, chimta, shankh and other religious items are not weapons: the weapon model has them as "
+                       "separate classes and never raises an alert on them (a sword in an Akhara procession on its route is also only logged). ") + txt
+            parts.append(txt)
+            continue
+        name = VA_LABEL.get(k, k)
+        if ev:
+            parts.append(f"{name.capitalize()}: {len(ev)} detection(s){where} in the last {mins} min – " + "; ".join(
+                f"{_where(world, e)} at {e['time'][11:16]}" + (f" ({e['label']})" if e.get("label") else "") + (f", alert {e['alert_id']}" if e.get("alert_id") else "")
+                for e in ev[:5]) + ".")
+        else:
+            parts.append(f"No {name} detected{where} in the last {mins} min.")
+    from . import va_analytics as vaa
+    srcs = sorted({r["source"] for r in vaa.recent(world, minutes=mins)})
+    if srcs:
+        parts.append(f"Sources: {', '.join(srcs)}.")
+    else:
+        parts.append("No VA feed has reported in this period – this edition has no video analytics of its own; answers come from an "
+                     "external VA webhook feed as soon as it sends detections (POST /api/ingest/va).")
+    return " ".join(parts), conf, tools_used, proofs, highlights, None
+
+
+def _ask_anything(world, q, ql, tools_used, proofs, highlights):
+    """Any other question: search everything the feeds gave (camera scene descriptions, VA detections, alerts) for the words
+    of the question, and answer with what matches plus the current situation – never a dead end."""
+    from . import va_analytics as vaa
+    words = [w for w in re.findall(r"[a-z\u0900-\u097f]{3,}", ql) if w not in STOP]
+    hits = []
+    if words:
+        for d in tool_search_descriptions(world, q):
+            if d["similarity"] >= 0.12:
+                hits.append(("scene", d["similarity"], d))
+        for r in vaa.recent(world, minutes=180):
+            text = " ".join(str(x) for x in (r["type"], VA_LABEL.get(r["type"], ""), r.get("label"), r.get("note"), _where(world, r))).lower()
+            sc = sum(1 for w in words if w in text) / len(words)
+            if sc > 0 and r["type"] not in ("vehicle_count", "crowd"):
+                hits.append(("va", sc, r))
+        for a in world.d["alerts"].values():
+            if world.tsec - a.get("created_tsec", 0) > 3 * 3600:
+                continue
+            sc = sum(1 for w in words if w in (a["title"] + " " + a.get("type", "")).lower()) / len(words)
+            if sc > 0:
+                hits.append(("alert", sc, a))
+    hits.sort(key=lambda h: -h[1])
+    tools_used.append({"tool": "search_all_feeds", "args": {"text": q}})
+    lines = []
+    for kind, sc, h in hits[:5]:
+        if kind == "scene":
+            lines.append(f"{h['camera_id']} at {h['time'][11:16]}: “{h['text']}”")
+            proofs.append({"type": "frame", "title": f"{h['camera_id']} @ {h['time'][11:19]}", "camera_id": h["camera_id"], "frame_url": h["frame_url"],
+                           "description": h["text"], "time": h["time"], "location": h["location"]})
+            highlights["cameras"].append(h["camera_id"])
+        elif kind == "va":
+            lines.append(f"{VA_LABEL.get(h['type'], h['type'])} on {_where(world, h)} at {h['time'][11:16]}" + (f" ({h['label']})" if h.get("label") else ""))
+        else:
+            lines.append(f"alert {h['id']} {h['title']} ({h['severity']}, {h['status']})")
+    # current situation, always
+    busy = sorted(world.zone_state.items(), key=lambda kv: -kv[1]["smoothed"])
+    hot = [(z, st) for z, st in busy if st["cls"] in ("High", "Critical")]
+    openal = [a for a in world.d["alerts"].values() if a["status"] in ("Detected", "Assigned", "Responding")]
+    from collections import Counter
+    s = dict(Counter(r["type"] for r in vaa.recent(world, minutes=60) if not r.get("note")))
+    sit = (f"Now ({world.iso()[11:16]}): " + (f"{len(hot)} zone(s) High/Critical – " + ", ".join(f"{world.d['zones'][z]['name']} {st['smoothed']:.1f} p/m²" for z, st in hot[:4])
+                                          if hot else "no zone High/Critical; busiest " + ", ".join(f"{world.d['zones'][z]['name']} {st['smoothed']:.1f} p/m²" for z, st in busy[:3]))
+           + f"; {len(openal)} open alert(s)")
+    va_txt = ", ".join(f"{n} {VA_LABEL.get(k, k)}" for k, n in s.items() if k not in ("vehicle_count", "crowd"))
+    if va_txt:
+        sit += f"; video analytics in the last hour: {va_txt}"
+    if re.search(r"camera|va\b|analytic|face|crowd estimat|sample|alert", ql):
+        sl = _sample_line()
+        if sl:
+            sit += ". " + sl.rstrip(".")
+    wx = getattr(world, "weather", None)
+    if wx and (re.search(r"weather|mausam|rain|baarish|barish|temperat|heat|garmi|wind|hawa", ql) or not lines):
+        sit += f"; weather {wx['temp_c']:.0f} °C, humidity {wx['humidity']:.0f}%, rain {wx['rain_mmh']:.1f} mm/h, wind {wx['wind_kmh']:.0f} km/h"
+    rl = getattr(world, "river_level", None)
+    if rl is not None and re.search(r"river|godavari|flood|baadh|water level|paani", ql):
+        sit += f"; Godavari at {rl:.2f} m"
+    proofs.append({"type": "data", "title": "Situation now", "data": {"zones": [{"zone": world.d["zones"][z]["name"], "density": round(st["smoothed"], 2), "class": st["cls"]} for z, st in busy[:8]],
+                                                                      "open_alerts": len(openal), "va_last_hour": s}, "time": world.iso()})
+    if lines:
+        return ("From the feeds, matching your question: " + "; ".join(lines) + ". " + sit + "."), 0.72, tools_used, proofs, highlights, None
+    return (sit + ". For detail ask about a place, the crowd forecast, people by clothing, weapons, traffic and vehicles, loitering, "
+            "women's safety, falls or unattended bags."), 0.7, tools_used, proofs, highlights, None
+
+
+STOP = set("the and for are any there what where when who how was were with from that this have has show tell give find kya hai kahan kitne kitni koi kuch "
+           "abhi please can you about into near now me my our all".split())
 
 
 def _ask_llm(world, q, context):

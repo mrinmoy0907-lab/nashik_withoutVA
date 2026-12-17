@@ -641,6 +641,10 @@ def build(rng=None):
              min_duration_min=0, severity="High", owner="Police", playbook="PB-POLICE", active=True, restricted=True),
         dict(id="EV-06", name="Vehicle in pedestrian zone", type="event", event_type="vehicle_intrusion", scope={}, mode="all",
              min_duration_min=0, severity="Medium", owner="Traffic", playbook="PB-TRAFFIC", active=True),
+        dict(id="EV-08", name="Weapon seen (religious items such as trishul exempt)", type="event", event_type="weapon", scope={}, mode="all",
+             min_duration_min=0, severity="Critical", owner="Police", playbook="PB-POLICE", active=True),
+        dict(id="EV-09", name="Traffic jam on approach road", type="event", event_type="traffic_jam", scope={}, mode="all",
+             min_duration_min=0, severity="Medium", owner="Traffic", playbook="PB-TRAFFIC", active=True),
         dict(id="EV-07", name="Field report", type="event", event_type="field_report", scope={}, mode="all",
              min_duration_min=0, severity="Medium", owner="zone", playbook="PB-GENERIC", active=True),
         dict(id="Q-01", name="Queue segment overflow", type="threshold", metric="queue_pct", op=">=", value=100,
@@ -704,6 +708,7 @@ def build(rng=None):
         {"id": "crowd", "dept": "zone"}, {"id": "fall", "dept": "Health"}, {"id": "women_safety", "dept": "Police"},
         {"id": "loitering", "dept": "Police"}, {"id": "abandoned_object", "dept": "Police"}, {"id": "watchlist_match", "dept": "Police"},
         {"id": "vehicle_intrusion", "dept": "Traffic"}, {"id": "field_report", "dept": "zone"},
+        {"id": "weapon", "dept": "Police"}, {"id": "traffic_jam", "dept": "Traffic"},
     ]
     message_templates = [
         {"id": "MT-DIVERT", "channel": "VMS", "text": "{zone} is full. Please use {alt} via the marked route.",

@@ -301,15 +301,33 @@ def test_assistant(client, H, engine):
 
 
 def test_assistant_custom_camera_queries(client, H, engine):
-    """No video analytics in this edition: group / clothing questions say so; the 2-hour forecast works."""
+    """Every question gets an answer: groups / clothing are answered (no restriction), detections from an external VA
+    webhook feed are answered once it sends them, trishul is never a weapon, the 2-hour forecast works."""
     op = H("operator")
-    for q in ("find if anywhere there are 4-5 persons together for more than 15 minutes", "identify person with black shirt blue jeans"):
+    w = engine.world
+    for q in ("find if anywhere there are 4-5 persons together for more than 15 minutes", "identify person with black shirt blue jeans",
+              "kya chal raha hai abhi"):
         r = client.post("/api/assistant/ask", json={"question": q}, headers=op).json()
-        assert "no video analytics" in r["answer"], r
+        assert "cannot answer" not in r["answer"] and "Cannot determine" not in r["answer"], r
+    lon, lat = w.camera_ll("CAM-RK-01")
+    r = client.post("/api/ingest/va", headers={"x-api-key": "sim-ingest-key"}, json=[
+        {"eventType": "Weapon Detection", "cameraId": "V-1", "camUri": "rtsp://10.1.1.1/x", "objectLabel": "Knife", "lat": lat, "lng": lon, "eventScore": 0.9},
+        {"eventType": "Weapon Detection", "cameraId": "V-1", "objectLabel": "Trishul", "lat": lat, "lng": lon, "eventScore": 0.9},
+        {"eventType": "Loitering", "cameraId": "V-1", "objectLabel": "person", "lat": lat, "lng": lon, "eventScore": 0.8}]).json()
+    assert r["accepted"] == 3 and r["results"][0]["alert"] and r["results"][1]["alert"] is None
+    a = client.post("/api/assistant/ask", json={"question": "kahin hathiyar dikha?"}, headers=op).json()
+    assert "Knife" in a["answer"] and "NOT treated as weapons" in a["answer"], a
+    a = client.post("/api/assistant/ask", json={"question": "anyone loitering?"}, headers=op).json()
+    assert "Loitering: 1" in a["answer"], a
+    a = client.post("/api/assistant/ask", json={"question": "Is there a traffic jam?"}, headers=op).json()
+    assert "ITMS" in a["answer"], a
+    d = client.get("/api/va/analytics", headers=op).json()
+    assert d["by_type"].get("weapon") == 2 and "rtsp" not in str(d["events"])
     r = client.post("/api/assistant/ask", json={"question": "give me the forecast of next 2 hours"}, headers=op).json()
     assert r["answer"].startswith("Next 2 hours") and r["tools"][0]["tool"] == "outlook", r
     r = client.post("/api/assistant/ask", json={"question": "Who is the man in the black shirt?"}, headers=op).json()
     assert "can't identify" in r["answer"]
+
 
 def test_post_mela(client, H, engine):
     R1, pl, ad = H("commissioner"), H("planner"), H("admin")
