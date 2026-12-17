@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Badge } from '../../components/ui'
 
 export const STAGES = ['DETECT', 'CONNECT', 'FORESEE', 'AI ENGINE', 'ENABLE', 'ACT']
@@ -129,4 +129,41 @@ export function Tornado({ rows = [], unit = 'min' }) {
       <div className="row hint" style={{ gap: 14 }}><span><span className="dot" style={{ background: '#3498db' }} /> input −20%</span><span><span className="dot" style={{ background: '#e67e22' }} /> input +20%</span></div>
     </div>
   )
+}
+
+
+/** Map size the user can change: width (share of the two-column split) and height, with sliders, drag handles and
+ *  "full width". Remembered per page. Returns the grid style for the split, the map style and the controls. */
+export function useMapSize(key, def = { w: 55, h: 520 }) {
+  const read = () => { try { return { ...def, ...JSON.parse(localStorage.getItem(`kdt_mapsize_${key}`) || '{}') } } catch { return def } }
+  const [sz, setSz] = useState(read)
+  const set = (v) => { const n = { ...sz, ...v }; setSz(n); try { localStorage.setItem(`kdt_mapsize_${key}`, JSON.stringify(n)) } catch {} }
+  const full = sz.w >= 96
+  const split = full ? { gridTemplateColumns: 'minmax(0,1fr)' } : { gridTemplateColumns: `minmax(0, ${sz.w}fr) 10px minmax(0, ${100 - sz.w}fr)`, columnGap: 0 }
+  const wrapRef = useRef(null)
+  const drag = (axis) => (e) => {
+    e.preventDefault()
+    const box = wrapRef.current?.getBoundingClientRect()
+    const y0 = e.clientY, h0 = sz.h
+    const move = (ev) => {
+      if (axis === 'x' && box) set({ w: Math.max(35, Math.min(80, ((ev.clientX - box.left) / box.width) * 100)) })
+      if (axis === 'y') set({ h: Math.max(320, Math.min(1400, h0 + ev.clientY - y0)) })
+    }
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+  useEffect(() => { const t = setTimeout(() => window.dispatchEvent(new Event('resize')), 60); return () => clearTimeout(t) }, [sz.w, sz.h])
+  const controls = (
+    <div className="mapsize" role="group" aria-label="Map size">
+      <span className="muted">Map size</span>
+      <label>Width <input type="range" min={35} max={100} value={Math.round(sz.w)} onChange={(e) => set({ w: Number(e.target.value) })} aria-label="Map width" /></label>
+      <label>Height <input type="range" min={320} max={1400} step={20} value={sz.h} onChange={(e) => set({ h: Number(e.target.value) })} aria-label="Map height" /></label>
+      <button className="sm" onClick={() => set(full ? { w: def.w } : { w: 100, h: Math.max(sz.h, Math.round(window.innerHeight * 0.78)) })}>{full ? 'Side by side' : 'Full width'}</button>
+      <button className="sm ghost" onClick={() => set(def)}>Reset</button>
+    </div>
+  )
+  const splitter = full ? null : <div className="split-drag" onPointerDown={drag('x')} title="Drag to make the map wider or narrower" role="separator" aria-orientation="vertical" />
+  const hHandle = <div className="h-drag" onPointerDown={drag('y')} title="Drag to make the map taller or shorter" role="separator" aria-orientation="horizontal"><span /></div>
+  return { wrapRef, split, mapStyle: { height: sz.h, minHeight: 320 }, controls, splitter, hHandle, full }
 }

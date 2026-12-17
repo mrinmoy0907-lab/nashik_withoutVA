@@ -91,23 +91,27 @@ const NAV = [
 // each split into the departments' use cases. Paths missing from NAV are skipped; screens not placed here go to "Other".
 const PERIODS = [
   { period: 'Pre-Mela', note: 'Plan & prepare', ico: 'calendar', groups: [
-    { group: 'Ground & capacity plan', dept: 'Mela Admin · Town Planning', ico: 'zones', paths: ['/planning/zones', '/planning/capacity', '/planning/suitability', '/planning/lanes', '/planning/pa'] },
-    { group: 'Demand & rehearsal', dept: 'Mela Admin · Police · MSRTC', ico: 'users', paths: ['/poc/demand', '/planning/simulation', '/calendar'] },
-    { group: 'Cameras & data readiness', dept: 'Police IT · ICCC', ico: 'camera', paths: ['/planning/coverage', '/planning/calibration', '/poc/counts', '/data/library', '/data/videos', '/admin/datasources', '/admin/video', '/admin/feeds'] },
-    { group: 'Rules & users', dept: 'ICCC admin', ico: 'rules', paths: ['/admin/rules', '/admin/users'] },
+    { kind: 'dept', group: 'Mela Admin & Town Planning', dept: 'Ground, capacity and facility plan', ico: 'zones', paths: ['/planning/zones', '/planning/capacity', '/planning/suitability', '/poc/demand'] },
+    { kind: 'dept', group: 'Police', dept: 'Crowd plan, cameras, rehearsal', ico: 'users', paths: ['/planning/simulation', '/planning/coverage', '/planning/calibration', '/poc/counts', '/calendar'] },
+    { kind: 'dept', group: 'Traffic Police & MSRTC', dept: 'Approach lanes, parking, shuttle plan', ico: 'traffic', paths: ['/planning/lanes', '/routing'] },
+    { kind: 'dept', group: 'Disaster Management Cell', dept: 'PA coverage, flood readiness', ico: 'water', paths: ['/planning/pa', '/post/environment'] },
+    { kind: 'func', group: 'Data & system set-up', dept: 'ICCC admin', ico: 'data', paths: ['/data/library', '/data/videos', '/admin/datasources', '/admin/video', '/admin/feeds', '/admin/rules', '/admin/users'] },
   ] },
   { period: 'During the Mela', note: 'Operate live', ico: 'live', groups: [
-    { group: 'Command centre', dept: 'ICCC operators · Commander', ico: 'live', paths: ['/overview', '/live', '/alerts', '/risk', '/outlook', '/assistant'] },
-    { group: 'Crowd & ghats', dept: 'Police · Zone in-charge', ico: 'users', paths: ['/poc/m0', '/va/density', '/va/sample', '/people-flow', '/trimbak', '/missing'] },
-    { group: 'Traffic & shuttle', dept: 'Traffic Police · MSRTC', ico: 'traffic', paths: ['/poc/m2', '/traffic', '/routing'] },
-    { group: 'Flood & evacuation', dept: 'Disaster Mgmt Cell · Irrigation', ico: 'water', paths: ['/poc/m1', '/post/environment'] },
+    { kind: 'dept', group: 'Police & Zone in-charge', dept: 'M0 baseline snan day, crowd, ghats', ico: 'users', paths: ['/poc/m0', '/va/density', '/people-flow', '/missing', '/trimbak'] },
+    { kind: 'dept', group: 'Traffic Police & MSRTC', dept: 'M2 shuttle incident, roads, parking', ico: 'traffic', paths: ['/poc/m2', '/traffic', '/routing'] },
+    { kind: 'dept', group: 'Disaster Management & Irrigation', dept: 'M1 ghat flood & evacuation', ico: 'water', paths: ['/poc/m1', '/post/environment'] },
+    { kind: 'dept', group: 'Health & Temple Trust', dept: 'Medical response, Trimbakeshwar queue', ico: 'temple', paths: ['/alerts', '/trimbak'] },
+    { kind: 'func', group: 'Command centre', dept: 'ICCC operators · Commander', ico: 'live', paths: ['/overview', '/live', '/alerts', '/risk', '/outlook', '/assistant'] },
+    { kind: 'func', group: 'Cameras & video analytics', dept: 'ICCC · Police IT', ico: 'camera', paths: ['/data/videos', '/va/sample', '/admin/video'] },
   ] },
   { period: 'Post-Mela', note: 'Review & hand over', ico: 'replay', groups: [
-    { group: 'Debrief & accuracy', dept: 'Mela Admin · Police', ico: 'replay', paths: ['/post/replay', '/admin/forecast', '/admin/audit'] },
-    { group: 'Wind-up & reuse', dept: 'Mela Admin · PWD', ico: 'pkg', paths: ['/post/decom', '/post/reuse'] },
+    { kind: 'dept', group: 'Mela Admin & PWD', dept: 'Wind-up, decommissioning, reuse', ico: 'pkg', paths: ['/post/decom', '/post/reuse'] },
+    { kind: 'dept', group: 'Police & all departments', dept: 'Debrief of incidents and response', ico: 'replay', paths: ['/post/replay'] },
+    { kind: 'func', group: 'Accuracy & audit', dept: 'ICCC admin', ico: 'audit', paths: ['/admin/forecast', '/admin/audit'] },
   ] },
   { period: 'Guides', note: 'How it works', ico: 'doc', groups: [
-    { group: 'Guides & models', dept: 'Everyone', ico: 'doc', paths: ['/poc/journeys', '/poc/explainer', '/poc/registers'] },
+    { kind: 'func', group: 'Guides & models', dept: 'Everyone', ico: 'doc', paths: ['/poc/journeys', '/poc/explainer', '/poc/registers'] },
   ] },
 ]
 
@@ -117,7 +121,7 @@ function periodNav() {
   const out = PERIODS.map((p) => ({ ...p, groups: p.groups.map((g) => {
     const items = g.paths.map((x) => byPath[x]).filter(Boolean)
     items.forEach((it) => used.add(it.to))
-    return { group: `${p.period} · ${g.group}`, label: g.group, dept: g.dept, ico: g.ico, items }
+    return { group: `${p.period} · ${g.group}`, label: g.group, dept: g.dept, ico: g.ico, kind: g.kind, items }
   }) }))
   const rest = NAV.flatMap((g) => g.items).filter((it) => !used.has(it.to))
   if (rest.length) out.push({ period: 'Other', note: '', ico: 'menu', groups: [{ group: 'Other · Other screens', label: 'Other screens', ico: 'menu', items: rest }] })
@@ -207,13 +211,14 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } cat
 
 function SideNav({ menu, setMenu, mini, setMini, allowed, openCount }) {
   const loc = useLocation()
-  const [mode, setModeS] = useState(() => lsGet('kdt_navmode', 'type'))       // 'type' | 'period'
-  const setMode = (m) => { setModeS(m); lsSet('kdt_navmode', m) }
+  const [mode, setModeS] = useState(() => lsGet('kdt_navmode2', 'period'))    // 'period' (default, CXO view) | 'type'
+  const setMode = (m) => { setModeS(m); lsSet('kdt_navmode2', m) }
   const periods = useMemo(() => periodNav().map((p) => ({ ...p, groups: p.groups.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length) })).filter((p) => p.groups.length), [allowed])
-  const groups = mode === 'period' ? periods.flatMap((p) => p.groups.map((g, i) => ({ ...g, head: i === 0 ? p : null })))
+  const groups = mode === 'period' ? periods.flatMap((p) => p.groups.map((g, i) => ({ ...g, head: i === 0 ? p : null,
+    sub: (i === 0 || p.groups[i - 1].kind !== g.kind) && p.period !== 'Guides' ? (g.kind === 'dept' ? 'Department use cases' : 'Portal functions') : null })))
     : NAV.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length)
   const here = groups.find((g) => g.items.some((it) => loc.pathname.startsWith(it.to)))?.group
-  const [open, setOpen] = useState(() => lsGet('kdt_navgroups', { 'Command Centre': true, 'During the Mela · Command centre': true }))
+  const [open, setOpen] = useState(() => lsGet('kdt_navgroups', { 'Command Centre': true, 'During the Mela · Command centre': true, 'During the Mela · Police & Zone in-charge': true }))
   useEffect(() => { if (here && !open[here]) setOpen((o) => ({ ...o, [here]: true })) }, [here])
   const flip = (g) => { const v = { ...open, [g]: !open[g] }; setOpen(v); lsSet('kdt_navgroups', v) }
   return (
@@ -224,8 +229,8 @@ function SideNav({ menu, setMenu, mini, setMini, allowed, openCount }) {
       </button>
       {!mini && <div className="nav-mode seg" role="group" aria-label="Arrange the menu"
         data-explain="Arrange the menu by type of function, or by the mela period it serves – Pre-Mela, During the Mela, Post-Mela – with each department's use cases inside.">
-        <button className={mode === 'type' ? 'on' : ''} onClick={() => setMode('type')}>By type</button>
         <button className={mode === 'period' ? 'on' : ''} onClick={() => setMode('period')}>By mela period</button>
+        <button className={mode === 'type' ? 'on' : ''} onClick={() => setMode('type')}>By type</button>
       </div>}
       {groups.map((g) => {
         const isOpen = mini || open[g.group]
@@ -233,6 +238,7 @@ function SideNav({ menu, setMenu, mini, setMini, allowed, openCount }) {
         return (
           <div key={g.group} className={'nav-group' + (active ? ' here' : '')}>
             {g.head && !mini && <div className="nav-period"><Icon name={g.head.ico} size={14} /><b>{t(g.head.period)}</b><small>{g.head.note}</small></div>}
+            {g.sub && !mini && <div className="nav-sub">{g.sub}</div>}
             {mini ? <div className="nav-sep" title={g.group} /> : (
               <button className="nav-gh" onClick={() => flip(g.group)} aria-expanded={!!isOpen}
                 data-explain={`${isOpen ? 'Hides' : 'Shows'} the ${g.label || g.group} screens${g.dept ? ` – used by ${g.dept}` : ''}.`} data-explain-quiet="">

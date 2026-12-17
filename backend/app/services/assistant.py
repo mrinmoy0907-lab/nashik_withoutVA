@@ -299,7 +299,8 @@ TOOLS_SPEC = [
 
 
 # --------------------------------------------------------------------------- orchestration
-IDENTIFY = re.compile(r"\b(who is|identify|identity|name of (the|this) (person|man|woman)|recogni[sz]e (him|her|face)|face match|whose face)\b", re.I)
+IDENTIFY = re.compile(r"\b(who is|identify (the |this |that |a )?(person|man|woman|boy|girl|people|him|her|them|face|sadhu)|identity|name of (the|this) (person|man|woman)"
+                      r"|recogni[sz]e (him|her|face)|face match|whose face)\b", re.I)
 WHO = re.compile(r"\b(who is|whose|name of|face (match|recogni)|recogni[sz]e (him|her|face)|identity)\b", re.I)
 CONTROL = re.compile(r"\b(pan|tilt|zoom|rotate|move|turn) (the )?camera\b", re.I)
 
@@ -573,13 +574,22 @@ def _ask_rules(world, q, context):
     return _ask_anything(world, q, ql, tools_used, proofs, highlights)
 
 
+WORDNUM = {"a": 1, "an": 1, "one": 1, "ek": 1, "two": 2, "do": 2, "three": 3, "teen": 3, "four": 4, "char": 4, "five": 5, "paanch": 5,
+           "six": 6, "twelve": 12, "half": 0.5, "aadha": 0.5, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30, "forty five": 45}
+
+
 def _minutes_in(ql, default=60):
-    hm = re.search(r"(?:last|past|pichhle|pichle)\s*(\d+(?:\.\d)?)\s*(hour|hours|hrs|h|ghante)\b", ql)
-    mm = re.search(r"(?:last|past|pichhle|pichle)\s*(\d+)\s*(min|mins|minutes|minute)", ql)
+    """Period asked for: 'last 2 hours', 'last two hours', 'pichhle do ghante', 'past 30 min', 'today'."""
+    num = r"(\d+(?:\.\d)?|" + "|".join(sorted(WORDNUM, key=len, reverse=True)) + r")"
+    hm = re.search(r"(?:last|past|pichhle|pichle|previous|in the)?\s*" + num + r"\s*(hour|hours|hrs|hr|h|ghante|ghanta|ghanton)\b", ql)
+    mm = re.search(r"(?:last|past|pichhle|pichle|previous|in the)?\s*" + num + r"\s*(min|mins|minutes|minute|minat)\b", ql)
+    val = lambda g: float(g) if g[0].isdigit() else WORDNUM[g]
     if hm:
-        return int(float(hm.group(1)) * 60)
+        return int(val(hm.group(1)) * 60)
     if mm:
-        return int(mm.group(1))
+        return int(val(mm.group(1)))
+    if re.search(r"\b(last|past|pichhle|previous) hour\b", ql):
+        return 60
     if re.search(r"\btoday|aaj\b", ql):
         return 24 * 60
     return default
@@ -676,6 +686,7 @@ def _ask_va(world, q, ql, place, tools_used, proofs, highlights):
     kinds = [k for k, pat in VA_INTENTS if re.search(pat, ql)]
     if not kinds:
         return None
+    from . import va_analytics as vaa
     if "loitering" in kinds and re.search(r"\b\d{1,2}\s*[-–to]+\s*\d{1,2}\b|\bgroup\b|together", ql):
         return None                                              # "4–5 people together for 15 min" → group dwell
     mins = _minutes_in(ql, 60)
@@ -697,7 +708,15 @@ def _ask_va(world, q, ql, place, tools_used, proofs, highlights):
                 parts.append("No camera vehicle-count feed has reported in the last 15 min. " + itms)
                 continue
             tot = sum(r["per_min"] for r in v)
-            txt = (f"Vehicles: {tot} per min on {len(v)} road camera(s)" + (" – " + "; ".join(
+            since = world.tsec - mins * 60
+            passed = 0
+            for st in vaa.vehicle_state(world).values():           # one count per camera per minute → vehicles in the period
+                h = [(t, n) for t, n, _ in st["hist"] if t >= since]
+                if len(h) > 1:
+                    dt = max(60.0, (h[-1][0] - h[0][0]) / max(len(h) - 1, 1))
+                    passed += sum(n for _, n in h) * dt / 60.0
+            txt = (f"Total vehicles: ≈{int(round(passed)):,} passed the road cameras in the last {mins} min; right now {tot} per min" if passed else f"Vehicles: {tot} per min")
+            txt += (f" on {len(v)} road camera(s)" + (" – " + "; ".join(
                 f"{r['name']} {r['per_min']}/min ({', '.join(f'{n} {c}' for c, n in r['by_class'].items() if n)}), {r['speed_kmh'] if r['speed_kmh'] is not None else '—'} km/h"
                 for r in v[:4]) if v else "") + ". ")
             slow = [r for r in v if r.get("speed_kmh") is not None and r["speed_kmh"] < 10]

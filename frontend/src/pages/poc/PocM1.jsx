@@ -1,10 +1,11 @@
+import Icon from '../../components/Icon'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TwinMap, { boundsOf } from '../../components/TwinMap'
 import { api, withToken } from '../../api'
 import { useAsync, useLive } from '../../store'
-import { Badge, Card, Field, Kpi, LineChart, PageHead, Table, useBusy } from '../../components/ui'
-import { chevrons, MapLegend, n0, n1, SimTag, tmin, tax, Tornado, Workflow } from './common'
+import { Badge, Card, Field, Kpi, LineChart, Modal, PageHead, Table, useBusy } from '../../components/ui'
+import { chevrons, MapLegend, n0, n1, SimTag, tmin, tax, Tornado, useMapSize, Workflow } from './common'
 
 const SAD = { center: [73.8, 20.0032], zoom: 16.3 }
 const ZC = { 'Z-TK': '#e67e22', 'Z-LN': '#9b59b6', 'Z-KS': '#e74c3c' }
@@ -39,8 +40,36 @@ function Inputs({ inp, onApply, busy, label = 'Apply – re-forecast' }) {
 }
 
 /** Live camera feeds on the ghats, holding areas and the routes between – click a camera on the map or a chip. */
+// one camera feed, large, refreshed every 2 s – in a pop-up or in its own browser window
+function FeedViewer({ cam, onClose }) {
+  const [k, setK] = useState(0)
+  useEffect(() => { const h = setInterval(() => setK((x) => x + 1), 2000); return () => clearInterval(h) }, [])
+  const url = (t) => (cam.video ? withToken(`${cam.frame}?t=${t}`) : `${cam.frame}?t=${t}&hl=0`)
+  const popOut = () => {
+    const w = window.open('', `feed-${cam.id}`, 'width=980,height=640')
+    if (!w) return
+    const base = cam.video ? withToken(cam.frame) : `${location.origin}${cam.frame}?hl=0`
+    w.document.title = `${cam.id} – ${cam.zone || ''}`
+    w.document.body.style.cssText = 'margin:0;background:#000;display:flex;flex-direction:column;height:100vh;font:13px system-ui;color:#ddd'
+    w.document.body.innerHTML = `<div style="padding:6px 10px;background:#1b2533">${cam.id} · ${cam.zone || ''} · refreshed every 2 s</div><img id="f" style="flex:1;min-height:0;object-fit:contain;width:100%">`
+    const img = w.document.getElementById('f')
+    const sep = base.includes('?') ? '&' : '?'
+    const tick = () => { if (!w.closed) img.src = `${base.startsWith('http') ? '' : location.origin}${base}${sep}t=${Date.now()}` }
+    tick()
+    const h = setInterval(() => { if (w.closed) clearInterval(h); else tick() }, 2000)
+  }
+  return (
+    <Modal title={`${cam.id} · ${cam.zone || '—'}`} onClose={onClose}
+      actions={<><button onClick={popOut}><Icon name="ext" size={13} />Open in new window</button><button className="primary" onClick={onClose}>Close</button></>}>
+      <img className="feed-big" src={url(k)} alt={`Camera ${cam.id}`} />
+      <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>{n0(cam.count)} people in view · {cam.density} p/m² · {cam.video ? 'live video' : 'simulated view (SIM)'} · {cam.location?.map((v) => v.toFixed(5)).join(', ')}</div>
+    </Modal>
+  )
+}
+
 function CamFeeds({ cams, sel, setSel, tsec, evacuating }) {
   const [role, setRole] = useState('ghat')
+  const [big, setBig] = useState(null)
   if (!cams.length) return null
   const cur = cams.find((c) => c.id === sel) || null
   const list = cams.filter((c) => c.role === role)
@@ -51,12 +80,14 @@ function CamFeeds({ cams, sel, setSel, tsec, evacuating }) {
       <div className="m1-camchips">{list.map((c) => <button key={c.id} className={`sm${c.id === sel ? ' primary' : ''}`} disabled={!c.online} onClick={() => setSel(c.id === sel ? null : c.id)} title={`${c.zone || ''} · ${c.count} people in view`}>{c.video && '● '}{c.id}<span className="muted" style={{ marginLeft: 4 }}>{c.count}</span></button>)}</div>
       <div className={`m1-feeds${cur ? ' one' : ''}`}>
         {thumbs.map((c) => <figure key={c.id} className="m1-feed">
-          <img src={src(c)} alt={`Camera ${c.id}`} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+          <img src={src(c)} alt={`Camera ${c.id}`} title="Click to open this view large" style={{ cursor: 'zoom-in' }} onClick={() => setBig(c)} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
           <figcaption><b>{c.id}</b> · {c.zone || '—'} · {n0(c.count)} people in view · {c.density} p/m² {c.video ? <Badge v="Low">live video</Badge> : <SimTag />}
-            {cur && <button className="sm" style={{ marginLeft: 8 }} onClick={() => setSel(null)}>Close</button>}</figcaption>
+            <button className="sm" style={{ marginLeft: 8 }} onClick={() => setBig(c)}>Open feed</button>
+            {cur && <button className="sm ghost" style={{ marginLeft: 4 }} onClick={() => setSel(null)}>Close</button>}</figcaption>
         </figure>)}
       </div>
-      {!cur && <div className="hint">Busiest ghat cameras shown (simulated view, SIM – this edition has no video analytics). Click any camera on the map (white dots) or a chip above to see its view.</div>}
+      {big && <FeedViewer cam={big} onClose={() => setBig(null)} />}
+      {!cur && <div className="hint">Busiest ghat cameras shown (simulated view, SIM – this edition has no video analytics). Click a picture or “Open feed” to see it large or in its own window; click any camera on the map (white dots) or a chip above to see its view.</div>}
     </Card>
   )
 }
@@ -78,6 +109,7 @@ export default function PocM1() {
   const [view, setView] = useState('ghats')   // ghats | dam
   const [hov, setHov] = useState(null)        // evacuation option under the pointer {ghat, to}
   const [playing, setPlaying] = useState(false)
+  const ms = useMapSize('m1')
   const nav = useNavigate()
   useEffect(() => {
     if (!playing || !fc) return
@@ -235,9 +267,10 @@ export default function PocM1() {
         <Kpi x="Whether the commander has approved the evacuation plan yet." label="Plan" value={approved ? 'Approved' : 'Awaiting approval'} sub={approved ? `by ${x.approved.by || 'commander'}` : 'Commander / Zone in-charge'} />
       </div>
       <Workflow steps={wf} />
-      <div className="split-poc">
+      {ms.controls}
+      <div className="split-poc" ref={ms.wrapRef} style={ms.split}>
         <div className="col">
-          <TwinMap center={SAD.center} zoom={SAD.zoom} fit={fit} pitch={40} layers={layers} style={{ minHeight: 500 }}>
+          <TwinMap center={SAD.center} zoom={SAD.zoom} fit={fit} pitch={40} layers={layers} style={ms.mapStyle}>
             <div className="map-overlay tl legend" style={{ minWidth: 230 }}>
               <b style={{ fontSize: 11 }}>River {n0(qNow)} cusecs · {vt == null ? 'live' : tmin(tView)}</b>
               <input type="range" min={0} max={Math.max(...fc.t_min)} step={15} value={Math.round(tView)} onChange={(e) => setVt(Number(e.target.value))} style={{ width: '100%' }} aria-label="Map time" data-explain="Drag to see the water at any time in the forecast. The map shows which steps are under water then." />
@@ -258,6 +291,7 @@ export default function PocM1() {
               <div className="item"><span className="dot" style={{ background: '#2e86de' }} />on plan <span className="dot" style={{ background: '#f39c12', marginLeft: 6 }} />clearing <span className="dot" style={{ background: '#2ecc71', marginLeft: 6 }} />clear</div>
             </MapLegend>
           </TwinMap>
+          {ms.hHandle}
           <CamFeeds cams={x.cameras || []} sel={cam} setSel={setCam} tsec={state?.tsec} evacuating={!!approved && now >= (p.evac_start_rel ?? 1e9)} />
           <Card title="River at the ghats – forecast with range">
             <div className="hint" style={{ padding: '0 12px 6px' }}>Middle line = most likely. Dashed lines = low and bad case. Blue dots = what the gauge actually measured.</div>
@@ -273,6 +307,7 @@ export default function PocM1() {
                 { name: 'Reached safety', color: '#16a085', dash: true, points: series.map((r) => [r.rel, r.safe]) }]} />
           </Card>
         </div>
+        {ms.splitter}
         <div className="col">
           <Card title="Ghats – last way out and clearance" flush>
             <div className="hint" style={{ padding: '0 12px 6px' }}>For each ghat: when its last exit floods, how long it takes to empty, and the latest time to start. Margin = spare minutes; red = not enough time.</div>

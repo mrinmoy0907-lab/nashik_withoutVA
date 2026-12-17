@@ -8,7 +8,7 @@ export const Badge = ({ v, children, title }) => (
 export const Card = ({ title, right, children, className = '', style, flush, id }) => (
   <div className={'card ' + (flush ? 'flush ' : '') + className} style={style} id={id}>
     {(title || right) && (
-      <div className="card-title" style={flush ? { padding: '10px 12px 0' } : null}>
+      <div className="card-title">
         {typeof title === 'string' ? <h2>{title}</h2> : title}
         <div className="right">{right}</div>
       </div>
