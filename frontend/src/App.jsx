@@ -3,7 +3,7 @@ import { Routes, Route, NavLink, Navigate, useNavigate, useLocation } from 'reac
 import { api, auth } from './api'
 import { LiveProvider, useLive } from './store'
 import { t, getLang, setLang } from './i18n'
-import SimControl from './components/SimControl'
+import SimControl, { DayJump } from './components/SimControl'
 import VoiceAvatar from './components/VoiceAvatar'
 import Icon, { Logo } from './components/Icon'
 import { flyTo, mapsMounted } from './components/TwinMap'
@@ -259,6 +259,22 @@ function SideNav({ menu, setMenu, mini, setMini, allowed, openCount }) {
   )
 }
 
+// Home › period › department › screen – the path shown above every screen
+function Crumbs() {
+  const loc = useLocation()
+  const nav = useNavigate()
+  const it = NAV.flatMap((g) => g.items).find((x) => x.to === loc.pathname)
+  if (!it) return null
+  let per = null, grp = null
+  for (const p of PERIODS) { const g = p.groups.find((g) => g.paths.includes(it.to)); if (g) { per = p; grp = g; break } }
+  return <nav className="crumbs" aria-label="Breadcrumb">
+    <a href="/" onClick={(e) => { e.preventDefault(); nav('/') }}>Home</a>
+    {per && <><span className="sep">›</span><span>{per.period}</span></>}
+    {grp && <><span className="sep">›</span><span>{grp.group}</span></>}
+    <span className="sep">›</span><b>{it.label}</b>
+  </nav>
+}
+
 function LiveClock({ t0 }) {
   // sim clock from the server, ticking every second between updates
   const [now, setNow] = useState(Date.now())
@@ -267,7 +283,18 @@ function LiveClock({ t0 }) {
   if (!t0) return null
   const d = new Date(new Date(base.iso.slice(0, 19)).getTime() + Math.min(now - base.at, 60000))
   const p = (n) => String(n).padStart(2, '0')
-  return <span className="tb-pill tb-clock" data-explain="Twin clock (Mela time, IST). All screens and forecasts use this time."><Icon name="calendar" size={15} />{d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}, <b>{p(d.getHours())}:{p(d.getMinutes())}:{p(d.getSeconds())}</b></span>
+  const [open, setOpen] = useState(false)
+  return <span className="tb-clockwrap">
+    <button className="tb-pill tb-clock" title="Change the twin time (jump to snan / aarti)" aria-expanded={open} onClick={() => setOpen(!open)} data-explain="Twin clock (Mela time, IST). Click it to move the simulation to a snan or aarti time. All screens and forecasts use this time."><Icon name="calendar" size={15} />{d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}, <b>{p(d.getHours())}:{p(d.getMinutes())}:{p(d.getSeconds())}</b><Icon name="chevron" size={13} /></button>
+    {open && <div className="tb-clockpop" onClick={(e) => e.stopPropagation()}>
+      <div className="row"><b>Change twin time (SIM)</b><button className="iconbtn right" style={{ width: 26, height: 26 }} aria-label="Close" onClick={() => setOpen(false)}><Icon name="close" size={14} /></button></div>
+      <DayJump />
+      <div className="row" style={{ marginTop: 8, gap: 6 }}>
+        <button className="sm" onClick={() => api.post('/api/sim/control', { action: 'ff', minutes: 15 }).catch(() => {})}>+15 min</button>
+        <button className="sm" onClick={() => api.post('/api/sim/control', { action: 'ff', minutes: 60 }).catch(() => {})}>+60 min</button>
+      </div>
+    </div>}
+  </span>
 }
 
 function Shell() {
@@ -316,6 +343,7 @@ function Shell() {
       </header>
       <SideNav menu={menu} setMenu={setMenu} mini={mini} setMini={setMini} allowed={allowed} openCount={openCount} />
       <main className="main" id="main" tabIndex={-1} key={themeKey + lang}>
+        <Crumbs />
         <Suspense fallback={<div className="page muted">Loading…</div>}>
           <Routes>
             {NAV.flatMap((g) => g.items).filter(allowed).map((it) => <Route key={it.to} path={it.to} element={<it.el />} />)}
@@ -323,10 +351,12 @@ function Shell() {
           </Routes>
         </Suspense>
         <footer className="footer" role="contentinfo">
-          <span>Kumbh Digital Twin · NTKMA</span>
+          <span>© 2026 Nashik – Trimbakeshwar Kumbh Mela Authority</span>
+          <span>Kumbh Digital Twin portal · v1.0 (POC)</span>
           {state && <span>Data updated {state.t.slice(11, 19)} IST</span>}
           <span>Feeds labelled SIM are simulated</span>
           {state && <span>Weather: {state.weather_source || 'SIM'}</span>}
+          <span className="right">Best viewed in Chrome / Edge, 1366 × 768 or higher</span>
         </footer>
       </main>
       <ExplainLayer />

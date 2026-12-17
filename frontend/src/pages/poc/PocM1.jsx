@@ -270,7 +270,7 @@ export default function PocM1() {
       {ms.controls}
       <div className="split-poc" ref={ms.wrapRef} style={ms.split}>
         <div className="col">
-          <TwinMap center={SAD.center} zoom={SAD.zoom} fit={fit} pitch={40} layers={layers} style={ms.mapStyle}>
+          <TwinMap center={SAD.center} zoom={SAD.zoom} fit={fit} pitch={40} layers={layers} style={ms.mapStyle} sizer="max">
             <div className="map-overlay tl legend" style={{ minWidth: 230 }}>
               <b style={{ fontSize: 11 }}>River {n0(qNow)} cusecs · {vt == null ? 'live' : tmin(tView)}</b>
               <input type="range" min={0} max={Math.max(...fc.t_min)} step={15} value={Math.round(tView)} onChange={(e) => setVt(Number(e.target.value))} style={{ width: '100%' }} aria-label="Map time" data-explain="Drag to see the water at any time in the forecast. The map shows which steps are under water then." />

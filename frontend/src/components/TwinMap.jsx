@@ -59,7 +59,8 @@ export const resetRealBuildings = () => { realBldg = null; catalogue = null; set
  * layers: [{ id, type, data (GeoJSON), paint, layout, filter, onClick(feature, lngLat), tooltip(props) => html }]
  */
 export default function TwinMap({ center = [73.7921, 20.0085], zoom = 16, pitch = 0, bearing = 0, layers = [], onClick, basemap,
-  fit, flyTo, style, className = '', drawing = false, children, onMove, toggles }) {
+  fit, flyTo, style, className = '', drawing = false, children, onMove, toggles, sizer = true }) {
+  const sz = useMapResize(zoom, style, sizer)
   const ref = useRef(null)
   const mapRef = useRef(null)
   const [ready, setReady] = useState(false)
@@ -339,7 +340,7 @@ export default function TwinMap({ center = [73.7921, 20.0085], zoom = 16, pitch 
   }, [ready, flyTo && JSON.stringify(flyTo)])
 
   return (
-    <div className={'mapwrap ' + className} style={style}>
+    <div ref={sz.boxRef} className={'mapwrap ' + className + (sz.max ? ' is-max' : '')} style={sz.style}>
       <div ref={ref} style={{ position: 'absolute', inset: 0 }} />
       {children}
       {prefs.coords && <div className="mapcoords">
@@ -347,7 +348,9 @@ export default function TwinMap({ center = [73.7921, 20.0085], zoom = 16, pitch 
         <a href={`https://www.openstreetmap.org/?mlat=${(centre[1] ?? center[1]).toFixed(5)}&mlon=${(centre[0] ?? center[0]).toFixed(5)}#map=${Math.round(centre[2] || zoom)}/${(centre[1] ?? center[1]).toFixed(5)}/${(centre[0] ?? center[0]).toFixed(5)}`} target="_blank" rel="noreferrer" title="Open the map centre in OpenStreetMap">OSM ↗</a>
         <a href={`https://www.google.com/maps/@${(centre[1] ?? center[1]).toFixed(5)},${(centre[0] ?? center[0]).toFixed(5)},${Math.round(centre[2] || zoom)}z`} target="_blank" rel="noreferrer" title="Open the map centre in Google Maps (link only)">Google ↗</a>
       </div>}
+      {sz.handle}
       <div className="maptools">
+        {sz.tools}
         <span className="seg" role="group" aria-label="2D or 3D">
           <button className={!prefs.threeD && !pitch ? 'on' : ''} onClick={() => setMapPrefs({ threeD: false })}>2D</button>
           <button className={prefs.threeD || pitch ? 'on' : ''} onClick={() => setMapPrefs({ threeD: true })}>3D</button>
@@ -383,6 +386,62 @@ export default function TwinMap({ center = [73.7921, 20.0085], zoom = 16, pitch 
       </div>
     </div>
   )
+}
+
+// Map size: every map window can be made taller / shorter (buttons or drag the bottom edge), as wide as the page row,
+// or fill the whole screen (Esc to come back). Saved per page in this browser.
+function useMapResize(zoom, style, sizer) {
+  const boxRef = useRef(null)
+  const key = `kdt_maph_${location.pathname}_${Math.round((zoom || 0) * 10)}`
+  const read = () => { try { return JSON.parse(localStorage.getItem(key) || '{}') } catch { return {} } }
+  const [s, setS] = useState(read)
+  const [max, setMax] = useState(false)
+  const save = (v) => { const n = { ...s, ...v }; setS(n); try { localStorage.setItem(key, JSON.stringify(n)) } catch {} }
+  const fixed = style?.position === 'absolute' || sizer === 'max' || !sizer
+  const curH = () => boxRef.current?.getBoundingClientRect().height || 480
+  const setH = (h) => save({ h: Math.round(Math.max(220, Math.min(1600, h))) })
+  // "full row": the card holding the map spans every column of its page grid
+  useEffect(() => {
+    let el = boxRef.current
+    while (el && el.parentElement && el.parentElement !== document.body) {
+      const ps = getComputedStyle(el.parentElement)
+      if (ps.display === 'grid' && ps.gridTemplateColumns.split(' ').length > 1) break
+      el = el.parentElement
+    }
+    if (!el || !el.parentElement || el.parentElement === document.body || fixed) return
+    el.style.gridColumn = s.wide ? '1 / -1' : ''
+    return () => { el.style.gridColumn = '' }
+  }, [s.wide, fixed])
+  useEffect(() => {
+    const t = setTimeout(() => window.dispatchEvent(new Event('resize')), 80)
+    return () => clearTimeout(t)
+  }, [s.h, s.wide, max])
+  useEffect(() => {
+    if (!max) return
+    const k = (e) => e.key === 'Escape' && setMax(false)
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [max])
+  const drag = (e) => {
+    e.preventDefault(); e.stopPropagation()
+    const y0 = e.clientY, h0 = curH()
+    const move = (ev) => setH(h0 + ev.clientY - y0)
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
+  }
+  const st = !fixed && s.h ? { ...style, height: s.h, minHeight: 220 } : style
+  const tools = !sizer ? null : (
+    <span className="seg mapsizer" role="group" aria-label="Map size">
+      {!fixed && !max && <>
+        <button title="Make the map shorter" aria-label="Map shorter" onClick={() => setH(curH() - 120)}>−</button>
+        <button title="Make the map taller" aria-label="Map taller" onClick={() => setH(curH() + 120)}>+</button>
+        <button className={s.wide ? 'on' : ''} title={s.wide ? 'Back to its column' : 'Stretch across the page'} aria-label="Map full row" onClick={() => save({ wide: !s.wide })}><Icon name="widen" size={14} /></button>
+        {(s.h || s.wide) && <button title="Reset map size" aria-label="Reset map size" onClick={() => { setS({}); try { localStorage.removeItem(key) } catch {} }}>↺</button>}
+      </>}
+      <button className={max ? 'on' : ''} title={max ? 'Exit full screen (Esc)' : 'Full screen map'} aria-label={max ? 'Exit full screen' : 'Full screen map'} onClick={() => setMax(!max)}><Icon name={max ? 'minimize' : 'maximize'} size={14} /></button>
+    </span>
+  )
+  const handle = fixed || max ? null : <div className="map-hdrag" onPointerDown={drag} title="Drag to make the map taller or shorter" role="separator" aria-orientation="horizontal"><span /></div>
+  return { boxRef, style: st, tools, handle, max }
 }
 
 // 3D mode: the twin's flat building footprints become extrusions with their surveyed / estimated heights

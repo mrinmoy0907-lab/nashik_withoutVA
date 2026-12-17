@@ -4,6 +4,7 @@ import { api } from '../api'
 import { useAsync, useLive } from '../store'
 import { Badge, Card, Kpi, LineChart, PageHead, Table } from '../components/ui'
 import { AOI, baseLayers, CLS_COLOR } from '../mapstyle'
+import { DayJump } from '../components/SimControl'
 
 const COLORS = ['#e74c3c', '#e67e22', '#9b59b6', '#3498db', '#16a085']
 const mins = (m) => (m == null ? '—' : m === 0 ? 'now' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
@@ -37,6 +38,7 @@ export default function Outlook() {
       <PageHead title="Next 2 hours" tag="forecast + simulation"
         desc="P-07 / UC-05 · For every zone: the forecast (+30 min to +2 h, with range) and a simulation of the next 2 hours started from the live densities with today's gates, diversions, holding areas and the ritual calendar. Where the two agree, act early; where they differ, watch the zone. Advice only – actions still need approval."
         actions={<div className="seg">{['AOI-1', 'AOI-2'].map((a) => <button key={a} className={aoi === a ? 'on' : ''} onClick={() => setAoi(a)}>{a === 'AOI-1' ? 'Ramkund' : 'Trimbakeshwar'}</button>)}</div>} />
+      <div className="card" style={{ padding: '8px 12px', marginBottom: 10 }}><DayJump compact /></div>
       <div className="kpis">
         <Kpi label="Zones reaching High / Critical in 2 h" value={worst.length} color={worst.length ? 'var(--high)' : undefined} sub={`${rows.length} zones`} />
         <Kpi label="Of those Critical" value={crit.length} color={crit.length ? 'var(--critical)' : undefined} sub="forecast or simulation" />
