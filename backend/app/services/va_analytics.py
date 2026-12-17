@@ -1,5 +1,6 @@
 """Video analytics (VA) – in this edition there is no video analytics running; detections come only from an external VA
-webhook feed (and the static sample file). The catalogue says what a VA engine is expected to detect.
+webhook feed (and the static sample file). The catalogue says what a VA engine is expected to detect (the models listed are
+the ones the full edition runs).
 
  what the camera models detect, how their output enters the twin, and the log the AI
 assistant answers from.
@@ -27,9 +28,11 @@ CATALOGUE = [
     {"id": "loitering", "name": "Loitering", "outputs": "a person or small group staying in one place longer than the set time",
      "model": "Person detector + multi-object tracker (ByteTrack-class); dwell time per track inside a zone",
      "trained_on": "Detector as above; rule on tracks (time and zone set per camera)", "alert": "EV-03 Loitering", "dept": "Police"},
-    {"id": "women_safety", "name": "Women in distress", "outputs": "lone woman at night, woman encircled by a group, SOS hand gesture, woman being followed / chased",
-     "model": "Person detector + tracker + attribute model (gender, age band) + pose model (SOS gesture: both arms raised, waving)",
-     "trained_on": "PA-100K / PETA attributes, COCO keypoints, staged SOS-gesture clips; tuned on Kumbh night footage",
+    {"id": "women_safety", "name": "Women in distress", "outputs": "lone woman at night, woman encircled by a group of men, woman being chased, woman followed for 3 min",
+     "model": "Person detector + tracker + face detector (OpenCV ResNet-10 SSD) + FairFace ResNet-34 gender / age-band model on the face crop; "
+              "gender is a vote over several frames per person, and a cue fires only with the gender read (otherwise a neutral 'person encircled' check)",
+     "trained_on": "FairFace: 108k faces balanced across 7 groups incl. Indian (gender ≈ 95 % on the FairFace test set); checked here 7 / 8 on sample photos. "
+                   "Faces under ~15 px or turned away give no gender – the cue then stays neutral",
      "alert": "EV-02 Woman hailing / isolation", "dept": "Police (women's cell)"},
     {"id": "traffic_jam", "name": "Traffic jam", "outputs": "queue on the road: many vehicles, low speed, for longer than the set time",
      "model": "Vehicle detector + tracker; speed and occupancy in the road region",
@@ -37,11 +40,14 @@ CATALOGUE = [
     {"id": "vehicle_count", "name": "Vehicle count", "outputs": "vehicles per class per minute (car, two-wheeler, auto-rickshaw, bus, truck) and average speed",
      "model": "Vehicle detector with Indian classes + tracker + counting line",
      "trained_on": "IDD + COCO vehicles; auto-rickshaw and tempo added by fine-tuning", "alert": "None (feeds traffic & parking)", "dept": "Traffic Police"},
-    {"id": "weapon", "name": "Weapon detection", "outputs": "gun, pistol, rifle, knife, sword, axe, machete in view",
-     "model": "Weapon detector (YOLOv8-class) with separate religious-item classes; low-confidence boxes need a second frame",
-     "trained_on": "Open weapon datasets (pistol / knife / rifle) + hard negatives: trishul, gada, chakra, danda, chimta, shankh, dhwaja, "
-                   "puja items, umbrellas, phones, walking sticks – from Kumbh and procession footage",
-     "alert": "EV-08 Weapon seen", "dept": "Police (QRT)", "exempt": "trishul, gada, chakra, danda, chimta, shankh, dhwaja and other religious items are never alarmed"},
+    {"id": "weapon", "name": "Weapon detection", "outputs": "pistol, rifle, knife in view (confirmed on 2 frames in a row)",
+     "model": "YOLOv8s weapon detector (WeaponShield-AI, MIT) – Pistol / Rifle / Knife, threshold 0.6 – plus COCO knife from YOLOX; "
+              "religious-item filter on top",
+     "trained_on": "≈31.6k images (Roboflow weapon sets + COCO negatives; test mAP50 pistol 0.91, rifle 0.95, knife 0.64). Checked here on the "
+                   "Granada OD-WeaponDetection images: pistol 80 / 80, knife 49 / 50, 4 false hits in 80 look-alikes (camera, scissors) at 0.6",
+     "alert": "EV-08 Weapon seen", "dept": "Police (QRT)",
+     "exempt": "trishul, gada, chakra, danda, chimta, shankh, dhwaja – a class the model has for them, a weapon box overlapping one, or a long upright pole "
+               "taller than the people around it (how a trishul / danda / dhwaja is carried) is logged as a religious item, never alarmed"},
     {"id": "fall", "name": "Person fall / slip", "outputs": "person lying down / slipping, especially at the water edge",
      "model": "Person detector + pose model", "trained_on": "COCO keypoints + fall clips", "alert": "EV-01 Person fall", "dept": "Health"},
     {"id": "abandoned_object", "name": "Abandoned object", "outputs": "bag / box left alone longer than the set time",

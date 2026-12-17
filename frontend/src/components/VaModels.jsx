@@ -23,6 +23,8 @@ export default function VaModels({ note }) {
             { h: 'Trained / tuned on', r: (r) => <span style={{ fontSize: 12 }}>{r.trained_on}{r.exempt && <div style={{ marginTop: 4 }}><Badge v="Active">Exempt: {r.exempt}</Badge></div>}</span> },
             { h: 'Alert → department', r: (r) => <span style={{ fontSize: 12 }}>{r.alert}<div className="muted">{r.dept}</div></span> },
             { h: 'Seen', w: 60, r: (r) => r.seen ? <b>{r.seen}</b> : <span className="muted">0</span> }]} />
+        {x.models && <div className="row" style={{ padding: '6px 10px', gap: 6, flexWrap: 'wrap' }}><span className="muted" style={{ fontSize: 12 }}>Models on this server (for live video):</span>
+          {x.models.map((m) => <Badge key={m.id} v={m.state === 'ready' ? 'Active' : 'Draft'}>{m.label}: {m.state === 'ready' ? 'running' : m.state}</Badge>)}</div>}
         <div className="hint" style={{ padding: '6px 10px' }}>{note || 'Religious items carried by pilgrims and sadhus – trishul, gada, chakra, danda, chimta, shankh, dhwaja – are classes of their own in the weapon model: they are logged as “religious item, not a weapon” and never raise an alert.'} Click a row to filter the detections.</div>
       </Card>
       <div className="split-even">
