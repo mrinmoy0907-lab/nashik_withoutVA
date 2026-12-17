@@ -42,6 +42,7 @@ export function DayJump({ compact }) {
   const hNow = t ? Number(state.t.slice(11, 13)) + Number(state.t.slice(14, 16)) / 60 : null
   const go = async (e) => {
     setBusy(e.hour)
+    toast(`Moving the twin clock to ${e.label} – ${e.name}… (runs 10 min of the model; can take up to a minute)`, 'info')
     try { await api.post('/api/sim/control', { action: 'jump', hour: e.hour }); toast(`Twin clock moved to ${e.label} – ${e.name}`, 'ok') } catch (err) { toast(err.message, 'danger') }
     setBusy(null)
   }

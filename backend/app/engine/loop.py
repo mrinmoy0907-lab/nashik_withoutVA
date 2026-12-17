@@ -256,6 +256,9 @@ class Engine:
         while True:
             try:
                 w = self.world
+                if getattr(w, "jumping", False):          # the clock is being moved in a worker thread
+                    await asyncio.sleep(0.2)
+                    continue
                 if w.ff_ticks > 0:
                     n = min(w.ff_ticks, 40)
                     for _ in range(n):

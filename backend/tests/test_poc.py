@@ -175,3 +175,24 @@ def test_jump_to_time_of_day(client, H, engine):
     assert client.post("/api/sim/control", json={"action": "jump", "hour": 30}, headers=h).status_code == 400
     sim = client.get("/api/sim", headers=h).json()
     assert len(sim["day_schedule"]) >= 6
+
+
+def test_stale_ghat_closure_is_cleared_and_held_flow_is_named(client, H, engine):
+    """A ghat closure left over from an evacuation (no scenario running) is reset on the next tick; while releases are
+    paused, the door-to-door answer names the hold instead of showing thousands of minutes."""
+    from app.poc import m0
+    from conftest import ticks
+    w = engine.world
+    ch = w.poc_chain
+    ch.controls["ghat_closed"] = set(ch.ghat_cap)
+    ticks(engine, 1)
+    assert not ch.controls["ghat_closed"]
+    ch.s["hold"] = {h: max(x, 500.0) for h, x in ch.s["hold"].items()}
+    ch.controls["pause_holding"] = True
+    w.poc_cache.pop("snap", None)
+    ch.flow["release_ppm"] = 0.0                          # what the next step computes while paused
+    a = m0.answers(w)
+    leg = next(l for l in a["q2"]["legs"] if l["leg"].startswith("Wait in holding"))
+    assert a["q2"]["stopped"] == "releases paused" and leg["minutes"] is None
+    assert a["q2"]["total_min"] < 600
+    ch.controls["pause_holding"] = False

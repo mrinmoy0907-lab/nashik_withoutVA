@@ -1,4 +1,5 @@
 """Auth, static layers, live state, WebSocket, VA ingest, snapshots and simulator control."""
+import asyncio
 import json
 import os
 
@@ -195,10 +196,16 @@ async def sim_control(body: dict, user=Depends(require("R2", "R3", "R7", "R8")))
             raise HTTPException(400, "hour must be a number 0–24")
         if not 0 <= hour < 24:
             raise HTTPException(400, "hour must be a number 0–24")
+        if getattr(w, "jumping", False):
+            raise HTTPException(409, "The clock is already being moved – wait a moment")
+        # the jump runs ~20 model ticks; do it off the event loop so the portal stays responsive, with the live loop held
+        was_running, w.running, w.jumping = w.running, False, True
         try:
-            engine.jump(hour)
+            await asyncio.to_thread(engine.jump, hour)
         except ValueError as e:
             raise HTTPException(409, str(e))
+        finally:
+            w.running, w.jumping = was_running, False
         await engine.broadcast()
     elif a == "settings":
         s = dict(w.settings)

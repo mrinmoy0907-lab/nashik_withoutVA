@@ -151,7 +151,8 @@ export default function PocM0() {
         <Kpi x="Pilgrims dropped at Inner parking, and those waiting for a bus back." label="Inner Parking" value={n0(q1.ip.pilgrims)} sub={`${n0(q1.ip.waiting_return)} waiting to return`} />
         <Kpi x="People waiting in holding areas before they are let on to the ghats, and how full each area is." label="Holding areas" value={n0(hoTot)} sub={Object.entries(q1.holding).map(([k, v]) => `${k} ${v.pct}%`).join(' · ')} />
         <Kpi x="People on the ghats now. The density figures are people per square metre, from the twin's crowd model." label="On the ghats" value={n0(ghTot)} sub={Object.values(q1.ghats).map((g) => `${g.density} p/m²`).join(' · ')} />
-        <Kpi x="How long a pilgrim takes from the highway to the ghat right now, including parking, waiting for a bus and walking." label="NH → ghat, door to door" value={`${Math.round(a.q2.total_min)} min`} sub={`walking ${Math.round(walkMin)} min`} />
+        <Kpi x="How long a pilgrim takes from the highway to the ghat right now, including parking, waiting for a bus and walking." label="NH → ghat, door to door" value={a.q2.stopped ? 'Held' : `${Math.round(a.q2.total_min)} min`} color={a.q2.stopped ? 'var(--high)' : undefined}
+          sub={a.q2.stopped ? `holding releases stopped (${a.q2.stopped}) · ${Math.round(a.q2.total_min)} min without the hold` : `walking ${Math.round(walkMin)} min`} />
       </div>
       <Workflow steps={wf} />
       <div className="split-poc">

@@ -65,7 +65,8 @@ def tick(world):
     st = world.__dict__.get("poc_scn") or {}
     if not st.get("m1") and not st.get("m2"):        # no scenario running → no scenario control may stay on
         c = ch.controls
-        if c["halt_shuttles"] or c["op_exit_blocked"] or c["pause_holding"] or c["pause_ip"] or c["nh_hold"] or c["evacuate"] or c["j1_delay_min"]:
+        if c["halt_shuttles"] or c["op_exit_blocked"] or c["pause_holding"] or c["pause_ip"] or c["nh_hold"] or c["evacuate"] or c["j1_delay_min"] \
+                or c.get("ghat_closed") or c.get("exit_extra_w"):
             c.update(pause_holding=False, pause_ip=False, halt_shuttles=False, nh_hold=False, evacuate={}, exit_extra_w={}, ghat_closed=set(),
                      j1_delay_min=0.0, op_exit_blocked=False, alt_share=0.0, inc_s=None)
             log.info("corridor controls reset – no scenario is running")
@@ -142,7 +143,18 @@ def answers(world):
     # Q2 – speed along the chain
     walk_min = sum(c["length_m"] / max(c["speed_ms"], 0.05) / 60 for c in snap["walk"])
     ride = ch.route_len[0] / (v("S03") * 1000 / 60) + ch.controls["j1_delay_min"]
-    hold_wait = sum(h["people"] for h in snap["holding"].values()) / max(f.get("release_ppm", 0.1), 1)
+    held = sum(h["people"] for h in snap["holding"].values())
+    stopped = None
+    if held > 0 and f.get("release_ppm", 0) < 1:      # nothing is being let on to the ghats – say why instead of a huge wait
+        c = ch.controls
+        stopped = ("releases paused" if c.get("pause_holding") else "ghats closed" if c.get("ghat_closed")
+                   else "ghats full" if all(g["pct"] >= 90 for g in snap["ghats"].values()) else None)
+    if stopped:
+        hold_wait = None
+    elif held > 0 and f.get("release_ppm", 0) < 1:    # first batch not yet released: about one batch interval
+        hold_wait = float(v("H02"))
+    else:
+        hold_wait = held / max(f.get("release_ppm", 0.1), 1)
     legs = [
         {"leg": "NH approach → OP entry", "minutes": round(ch.s.get("nh_tt", 6), 1), "note": f"v/c {ch.s.get('nh_vc', 0):.2f} on 3 lanes"},
         {"leg": "Queue at the OP entry", "minutes": round(snap["nh"]["queue_veh"] / max(f.get("op_in_vpm", 0), f.get("op_out_vpm", 0), 1), 1), "note": f"{snap['nh']['queue_veh']:,} vehicles · {snap['nh']['queue_km']} km"},
@@ -150,10 +162,11 @@ def answers(world):
         {"leg": "Shuttle ride OP → IP", "minutes": round(ride, 1), "note": f"{ch.route_len[0] / 1000:.1f} km via J1" + (f" · J1 delay {ch.controls['j1_delay_min']:.0f} min" if ch.controls["j1_delay_min"] else "")},
         {"leg": "IP exit", "minutes": round(snap["ip"]["exiting"] / max(f.get("ip_exit_ppm", 1), 1), 1), "note": f"{snap['ip']['exiting']:,} waiting to leave IP"},
         {"leg": "Walk IP → Sadhugram", "minutes": round(walk_min, 1), "note": "slowest cell " + min(snap["walk"], key=lambda c: c["speed_ms"])["name"]},
-        {"leg": "Wait in holding areas", "minutes": round(hold_wait, 1), "note": f"batch release every {v('H02')} min"},
+        {"leg": "Wait in holding areas", "minutes": None if hold_wait is None else round(hold_wait, 1),
+         "note": f"releases to the ghats stopped ({stopped}) – {held:,} people held" if stopped else f"batch release every {v('H02')} min"},
         {"leg": "At the ghat (dip)", "minutes": v("G02"), "note": "Shahi Snan dip time"},
     ]
-    total = round(sum(l["minutes"] for l in legs), 0)
+    total = round(sum(l["minutes"] for l in legs if l["minutes"] is not None), 0)
     queues = [{"where": "OP entry (NH)", "size": f"{snap['nh']['queue_veh']:,} veh", "wait_min": legs[1]["minutes"]},
               {"where": "Shuttle boarding at OP", "size": f"{snap['op']['pilgrims_waiting']:,} pilgrims", "wait_min": legs[2]["minutes"]},
               {"where": "IP exit", "size": f"{snap['ip']['exiting']:,} pilgrims", "wait_min": legs[4]["minutes"]},
@@ -178,7 +191,7 @@ def answers(world):
     # Q5 – who must act (open corridor alerts)
     acts = [{"alert": a["title"], "dept": a.get("owner_dept"), "status": a["status"], "id": a["id"]}
             for a in world.d["alerts"].values() if a.get("rule_id", "").startswith("POC-") and a["status"] in ("Detected", "Acknowledged", "Assigned", "Responding")]
-    return {"q1": snap, "q2": {"legs": legs, "total_min": total, "queues": queues}, "q3": proj["fill"][:8], "q4": pace, "q5": acts,
+    return {"q1": snap, "q2": {"legs": legs, "total_min": total, "queues": queues, "stopped": stopped}, "q3": proj["fill"][:8], "q4": pace, "q5": acts,
             "bottlenecks": bottlenecks(world, snap, proj)}
 
 
