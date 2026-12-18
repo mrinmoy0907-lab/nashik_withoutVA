@@ -252,6 +252,16 @@ def test_uc01_to_uc05_planning(client, H):
     s = client.post("/api/suitability/run", json={"facility": "medical_camp", "n_sites": 5}, headers=pl).json()
     assert len(s["sites"]) == 5 and s["seconds"] < 60 and s["sites"][0]["breakdown"]
     assert client.post("/api/suitability/publish", json={"run_id": s["run_id"], "ranks": [1, 2]}, headers=pl).json()["published"]
+    # recommendation first (AHP, consistent), then the planner's own components, weights and class values
+    rec = client.get("/api/suitability/recommend?facility=toilet_block", headers=pl).json()
+    assert rec["consistency_ratio"] < 0.1 and abs(sum(rec["weights"].values()) - 100) <= 1 and rec["context"]
+    assert s["mode"] == "recommended" and set(s["weights_pct"]) == set(client.get("/api/suitability/recommend?facility=medical_camp", headers=pl).json()["weights"])
+    mine = client.post("/api/suitability/run", json={"facility": "toilet_block", "components": ["flood", "cctv"], "weights": {"flood": 70, "cctv": 30},
+                                                     "classes": {"flood": [[150, 0], [None, 100]]}, "n_sites": 3}, headers=pl).json()
+    assert mine["mode"] == "custom" and set(mine["weights_pct"]) == {"flood", "cctv"} and mine["classes"]["flood"] == [[150.0, 0.0], [None, 100.0]]
+    assert all(x["raw"]["flood"] > 150 for x in mine["sites"]) and all(set(x["breakdown"]) == {"flood", "cctv"} for x in mine["sites"])
+    assert client.post("/api/suitability/run", json={"facility": "toilet_block", "components": []
+                                                     , "weights": {"flood": 0}}, headers=pl).status_code == 400
     cap = client.post("/api/capacity/calc", json={"day": "shahi_snan"}, headers=pl).json()
     rk = [c for c in cap if c["zone_id"] == "Z-RK"][0]
     assert abs(rk["capacity"] - (rk["cap_waiting"] + rk["cap_steps"] + rk["cap_bathing"])) <= 2   # waiting + steps + bathing front

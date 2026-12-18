@@ -397,8 +397,14 @@ async def pa_del(pid: str, user=Depends(require("R7"))):
 # ------------------------------------------------------------------------------------ UC-01 suitability
 @router.get("/api/suitability/presets")
 async def suit_presets(user=Depends(current_user)):
-    return {"presets": suitability.PRESETS, "labels": suitability.FACTOR_LABELS,
+    return {"presets": suitability.PRESETS, "labels": suitability.FACTOR_LABELS, "components": suitability.COMPONENTS,
+            "facilities": {k: k.replace("_", " ").capitalize() for k in suitability.IMPORTANCE},
             "exclusions": {"river_buffer": "River buffer 60 m", "heritage": "Heritage (temples) 50 m", "private": "Private land parcels"}}
+
+
+@router.get("/api/suitability/recommend")
+async def suit_recommend(facility: str = "medical_camp", user=Depends(current_user)):
+    return suitability.recommend(W(), facility)
 
 
 @router.post("/api/suitability/run")
@@ -406,8 +412,12 @@ async def suit_run(body: dict, user=Depends(require(*PLAN))):
     import time
     t = time.time()
     w = W()
-    r = suitability.run(w, body.get("facility", "medical_camp"), body.get("weights"), body.get("exclusions"), int(body.get("n_sites", 5)),
-                        float(body.get("min_area", 2000)), float(body.get("min_spacing", 150)), body.get("aoi", "AOI-1"))
+    try:
+        r = suitability.run(w, body.get("facility", "medical_camp"), body.get("weights"), body.get("exclusions"), int(body.get("n_sites", 5)),
+                            float(body.get("min_area", 2000)), float(body.get("min_spacing", 150)), body.get("aoi", "AOI-1"),
+                            body.get("components"), body.get("classes"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     r["seconds"] = round(time.time() - t, 2)
     rid = w.next_id("SR", 3)
     w.save("suitability_runs", {"id": rid, "facility": r["facility"], "sites": r["sites"], "weights": r["weights_pct"], "time": w.iso()})

@@ -47,6 +47,8 @@ const strip = (u) => { const x = new URL(u, BASE); for (const k of ['token', 't'
   // data folders: every layer, so any of them can be switched on in the demo
   const L = await rec('GET', '/api/inbox/layers')
   for (const m of (L?.layers || []).filter((m) => !m.big)) await rec('GET', `/api/inbox/layers/${m.id}`)
+  // site suitability: the recommendation for every facility type
+  for (const f of ['medical_camp', 'holding_area', 'toilet_block', 'tent_city']) await rec('GET', `/api/suitability/recommend?facility=${f}`)
   // M1 and M2 running (the demo opens them running; "End scenario" goes back to the start screen)
   await rec('POST', '/api/poc/m1/start', {})
   await visit('/poc/m1', 9000)
