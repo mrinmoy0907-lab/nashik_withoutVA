@@ -61,6 +61,33 @@ async def list_alerts(status: str = "open", type: str = None, severity: str = No
     return out[:limit]
 
 
+def feed_cameras(w, a, radius=200, extra=2):
+    """Cameras to watch for an alert: its own camera first, then the nearest others within `radius` m of where it is."""
+    from shapely.geometry import Point
+    def row(cid, dist=None):
+        c = w.d["cameras"][cid]
+        st = w.cam_state.get(cid, {})
+        z = w.d["zones"].get(c.get("zone_id") or "", {})
+        video = c.get("live_source") == "video"
+        return {"id": cid, "name": c.get("name") or cid, "zone": z.get("name"), "own": dist is None, "distance_m": dist,
+                "video": video, "frame": f"/api/video/frame/{cid}.jpg" if video else f"/api/cameras/{cid}/snapshot.svg",
+                "count": int(st.get("count") or 0), "density": round(float(st.get("density") or 0), 2),
+                "online": c.get("status") != "offline", "location": [round(v, 6) for v in w.camera_ll(cid)]}
+    out = []
+    own = a.get("camera_id")
+    if own in w.d["cameras"]:
+        out.append(row(own))
+    if a.get("x") is not None and a.get("y") is not None:
+        p = Point(a["x"], a["y"])
+        near = sorted((c for c in w.d["cameras"].values() if not c.get("planned") and c["id"] != own and c["id"] in w.cam_xy),
+                      key=lambda c: w.cam_xy[c["id"]].distance(p))
+        for c in near[:extra if out else extra + 1]:
+            dd = w.cam_xy[c["id"]].distance(p)
+            if dd <= radius:
+                out.append(row(c["id"], round(dd)))
+    return out
+
+
 @router.get("/api/alerts/{aid}")
 async def get_alert(aid: str, user=Depends(current_user)):
     w = W()
@@ -78,6 +105,7 @@ async def get_alert(aid: str, user=Depends(current_user)):
                           "hist": [[t, v] for t, v in list(st["hist"])[-120:]]}
         d["playbook_detail"] = w.d["playbooks"].get(a.get("playbook") or "")
         d["zone_name"] = w.d["zones"][a["zone_id"]]["name"]
+    d["feed_cameras"] = feed_cameras(w, a)
     d["audit"] = db.query_audit(100, "alert", aid)
     d["sim_time"] = w.iso()
     d["r3_wait_min"] = round((w.tsec - d["diversion"]["proposed_tsec"]) / 60, 1) if d.get("diversion") and d["diversion"]["status"] == "Proposed" else None

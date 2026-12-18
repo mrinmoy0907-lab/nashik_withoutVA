@@ -4,6 +4,7 @@ import { api, auth } from '../api'
 import { useEvent, useLive } from '../store'
 import { Badge, LineChart, Card, Table, useBusy } from './ui'
 import { fmtTime, fmtTimeS } from '../mapstyle'
+import { LiveFeed } from './CameraFeed'
 
 const FLOW = ['Detected', 'Assigned', 'Responding', 'Resolved', 'Closed']
 
@@ -91,6 +92,12 @@ export default function AlertDrawer({ id, onClose, onAsk }) {
           )}
           {onAsk && <button className="ghost" onClick={() => onAsk(a)}>Explain</button>}
         </div>
+
+        {a.feed_cameras?.length > 0 && (
+          <Card title={`Live camera feed${a.feed_cameras.length > 1 ? 's' : ''}`} flush>
+            <div className="live-feeds">{a.feed_cameras.map((c) => <LiveFeed key={c.id} cam={c} />)}</div>
+          </Card>
+        )}
 
         {a.water_edge && <div style={{ marginBottom: 8 }}><Badge v="Critical">water edge +1 severity</Badge></div>}
 

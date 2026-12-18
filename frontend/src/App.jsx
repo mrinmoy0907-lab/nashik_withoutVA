@@ -9,7 +9,6 @@ import Icon, { Logo } from './components/Icon'
 import { flyTo, mapsMounted } from './components/TwinMap'
 import { AOI, sendMapActions } from './mapstyle'
 import { getTheme, setTheme, getAccent, setAccent, ACCENTS } from './theme'
-import ExplainLayer, { guideOn, setGuide } from './components/Explain'
 import Login from './pages/Login'
 import Field from './pages/Field'
 
@@ -38,12 +37,14 @@ const NAV = [
     { to: '/outlook', label: 'Next 2 Hours', ico: 'forecast', roles: ['R1', 'R2', 'R3', 'R8'], el: P.Outlook, x: 'Shows where crowds are expected to build up in the next two hours.' },
     { to: '/assistant', label: 'AI Assistant', ico: 'assistant', roles: ['R1', 'R2', 'R3', 'R6', 'R8'], el: P.AssistantPage, x: 'Ask a question in plain words (English, Hindi or Marathi) and get an answer from the live twin.' },
   ] },
+  { group: 'Video Analytics', ico: 'camera', items: [
+    { to: '/va/sample', label: 'Video Analytics (sample)', ico: 'camera', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.VaSample, x: 'Shows the video-analytics alerts from a fixed sample file. Not live and not updated.' },
+  ] },
   { group: 'Data', ico: 'data', items: [
     { to: '/data/library', label: 'Data Folders', ico: 'data', roles: ['R1', 'R2', 'R3', 'R4', 'R6', 'R7', 'R8'], el: P.DataFolders, x: 'Shows everything kept in the data folders on the server – map layers, camera lists, videos, tables – and whether each file was read.' },
   ] },
   { group: 'Crowd', ico: 'users', items: [
     { to: '/poc/m0', label: 'M0 · Baseline Snan Day', ico: 'live', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocM0, x: 'Runs the normal Snan day along the Mumbai NH → parking → shuttle → ghats chain and shows where it will choke first.' },
-    { to: '/va/sample', label: 'VA Alerts (sample)', ico: 'camera', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.VaSample, x: 'Shows the video-analytics alerts from a fixed sample file. Not live and not updated.' },
     { to: '/poc/demand', label: 'Peak-day Demand', ico: 'users', roles: ['R1', 'R2', 'R3', 'R4', 'R7', 'R8'], el: P.PocDemand, x: 'Shows how 2.25 crore pilgrims reach the ghats on a peak day, by arrival channel and road corridor.' },
     { to: '/missing', label: 'Missing Persons', ico: 'missing', roles: ['R2', 'R6', 'R1', 'R3', 'R8'], el: P.Missing, x: 'Register and track lost-and-found cases.' },
     { to: '/trimbak', label: 'Trimbakeshwar', ico: 'temple', roles: ['R1', 'R2', 'R3', 'R8'], el: P.Trimbak, x: 'Live view of the Trimbakeshwar / Kushavarta area.' },
@@ -103,7 +104,9 @@ const PERIODS = [
     { kind: 'dept', group: 'Disaster Management & Irrigation', dept: 'M1 ghat flood & evacuation', ico: 'water', paths: ['/poc/m1', '/post/environment'] },
     { kind: 'dept', group: 'Health & Temple Trust', dept: 'Medical response, Trimbakeshwar queue', ico: 'temple', paths: ['/alerts', '/trimbak'] },
     { kind: 'func', group: 'Command centre', dept: 'ICCC operators · Commander', ico: 'live', paths: ['/overview', '/live', '/alerts', '/risk', '/outlook', '/assistant'] },
-    { kind: 'func', group: 'Cameras & video analytics', dept: 'ICCC · Police IT', ico: 'camera', paths: ['/data/videos', '/va/sample', '/admin/video'] },
+  ] },
+  { period: 'Video Analytics', note: 'Models & cameras', ico: 'camera', groups: [
+    { kind: 'func', group: 'Video analytics', dept: 'ICCC · Police IT', ico: 'camera', paths: ['/va/analytics', '/va/sample', '/data/videos', '/va/density', '/poc/counts', '/admin/video'] },
   ] },
   { period: 'Post-Mela', note: 'Review & hand over', ico: 'replay', groups: [
     { kind: 'dept', group: 'Mela Admin & PWD', dept: 'Wind-up, decommissioning, reuse', ico: 'pkg', paths: ['/post/decom', '/post/reuse'] },
@@ -170,7 +173,6 @@ function UserMenu({ user, fs, setFs, sound, setSound, onLang }) {
   const [open, setOpen] = useState(false)
   const [theme, setT] = useState(getTheme())
   const [accent, setA] = useState(getAccent())
-  const [guide, setG] = useState(guideOn())
   const nav = useNavigate()
   const { toast } = useLive()
   const initials = user.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
@@ -194,7 +196,6 @@ function UserMenu({ user, fs, setFs, sound, setSound, onLang }) {
           <span className="seg" role="group" aria-label="Text size">{[['', 'A'], ['lg', 'A+'], ['xl', 'A++']].map(([k2, l]) => <button key={k2} className={fs === k2 ? 'on' : ''} aria-pressed={fs === k2} onClick={() => setFs(k2)}>{l}</button>)}</span></div>
         <div className="row" style={{ padding: '2px 9px 6px', justifyContent: 'space-between' }}><span style={{ fontSize: 13 }}>Language</span>
           <select value={getLang()} onChange={(e) => { setLang(e.target.value); onLang() }} aria-label="Language"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></div>
-        <button onClick={() => { setGuide(!guide); setG(!guide) }} data-explain-quiet=""><Icon name="checkcircle" />Guide tips {guide ? 'on' : 'off'}</button>
         <button onClick={() => setSound(!sound)}><Icon name={sound ? 'bell' : 'belloff'} />Alert sound {sound ? 'on' : 'off'}</button>
         <div className="sep" />
         <button onClick={() => window.open('/field', '_blank')}><Icon name="phone" />Field view (phone)</button>
@@ -215,12 +216,24 @@ function SideNav({ menu, setMenu, mini, setMini, allowed, openCount }) {
   const setMode = (m) => { setModeS(m); lsSet('kdt_navmode2', m) }
   const periods = useMemo(() => periodNav().map((p) => ({ ...p, groups: p.groups.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length) })).filter((p) => p.groups.length), [allowed])
   const groups = mode === 'period' ? periods.flatMap((p) => p.groups.map((g, i) => ({ ...g, head: i === 0 ? p : null,
-    sub: (i === 0 || p.groups[i - 1].kind !== g.kind) && p.period !== 'Guides' ? (g.kind === 'dept' ? 'Department use cases' : 'Portal functions') : null })))
+    sub: (i === 0 || p.groups[i - 1].kind !== g.kind) && !['Guides', 'Video Analytics'].includes(p.period) ? (g.kind === 'dept' ? 'Department use cases' : 'Portal functions') : null })))
     : NAV.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length)
   const here = groups.find((g) => g.items.some((it) => loc.pathname.startsWith(it.to)))?.group
   const [open, setOpen] = useState(() => lsGet('kdt_navgroups', { 'Command Centre': true, 'During the Mela · Command centre': true, 'During the Mela · Police & Zone in-charge': true }))
   useEffect(() => { if (here && !open[here]) setOpen((o) => ({ ...o, [here]: true })) }, [here])
   const flip = (g) => { const v = { ...open, [g]: !open[g] }; setOpen(v); lsSet('kdt_navgroups', v) }
+  const [q, setQ] = useState('')
+  const nav = useNavigate()
+  const hits = useMemo(() => {
+    const k = q.trim().toLowerCase()
+    if (!k) return null
+    const where = {}
+    for (const p of PERIODS) for (const g of p.groups) for (const x of g.paths) where[x] ||= `${p.period} › ${g.group}`
+    const words = k.split(/\s+/)
+    return NAV.flatMap((g) => g.items.filter(allowed).map((it) => ({ ...it, where: where[it.to] || g.group, hay: `${it.label} ${g.group} ${where[it.to] || ''} ${it.x || ''}`.toLowerCase() })))
+      .filter((it) => words.every((w) => it.hay.includes(w)))
+      .sort((a, b) => (b.label.toLowerCase().includes(k) ? 1 : 0) - (a.label.toLowerCase().includes(k) ? 1 : 0))
+  }, [q, allowed])
   return (
     <nav className={'sidebar ' + (menu ? 'open ' : '') + (mini ? 'mini' : '')} aria-label="Main">
       <button className="nav-collapse" onClick={() => setMini(!mini)} aria-label={mini ? 'Expand menu' : 'Collapse menu'}
@@ -230,9 +243,18 @@ function SideNav({ menu, setMenu, mini, setMini, allowed, openCount }) {
       {!mini && <div className="nav-mode seg" role="group" aria-label="Arrange the menu"
         data-explain="Arrange the menu by type of function, or by the mela period it serves – Pre-Mela, During the Mela, Post-Mela – with each department's use cases inside.">
         <button className={mode === 'period' ? 'on' : ''} onClick={() => setMode('period')}>By mela period</button>
-        <button className={mode === 'type' ? 'on' : ''} onClick={() => setMode('type')}>By type</button>
+        <button className={mode === 'type' ? 'on' : ''} onClick={() => setMode('type')}>By function</button>
       </div>}
-      {groups.map((g) => {
+      {!mini && <div className="nav-search"><Icon name="search" size={14} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a function…" aria-label="Find a function in the menu"
+          onKeyDown={(e) => { if (e.key === 'Enter' && hits?.length) { nav(hits[0].to); setQ(''); setMenu(false) } if (e.key === 'Escape') setQ('') }} />
+        {q && <button className="iconbtn" aria-label="Clear" onClick={() => setQ('')}><Icon name="close" size={12} /></button>}</div>}
+      {hits && <div className="nav-hits">
+        {hits.length === 0 && <div className="muted" style={{ padding: '6px 10px', fontSize: 12 }}>No function matches “{q}”</div>}
+        {hits.map((it) => <NavLink key={it.to} to={it.to} onClick={() => { setQ(''); setMenu(false) }} aria-label={it.label}>
+          <span className="ico" aria-hidden="true"><Icon name={it.ico} /></span><span className="lbl">{t(it.label)}<small>{it.where}</small></span></NavLink>)}
+      </div>}
+      {!hits && groups.map((g) => {
         const isOpen = mini || open[g.group]
         const active = g.group === here
         return (
@@ -280,10 +302,10 @@ function LiveClock({ t0 }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
   const base = useMemo(() => ({ iso: t0, at: Date.now() }), [t0])
+  const [open, setOpen] = useState(false)
   if (!t0) return null
   const d = new Date(new Date(base.iso.slice(0, 19)).getTime() + Math.min(now - base.at, 60000))
   const p = (n) => String(n).padStart(2, '0')
-  const [open, setOpen] = useState(false)
   return <span className="tb-clockwrap">
     <button className="tb-pill tb-clock" title="Change the twin time (jump to snan / aarti)" aria-expanded={open} onClick={() => setOpen(!open)} data-explain="Twin clock (Mela time, IST). Click it to move the simulation to a snan or aarti time. All screens and forecasts use this time."><Icon name="calendar" size={15} />{d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}, <b>{p(d.getHours())}:{p(d.getMinutes())}:{p(d.getSeconds())}</b><Icon name="chevron" size={13} /></button>
     {open && <div className="tb-clockpop" onClick={(e) => e.stopPropagation()}>
@@ -359,7 +381,6 @@ function Shell() {
           <span className="right">Best viewed in Chrome / Edge, 1366 × 768 or higher</span>
         </footer>
       </main>
-      <ExplainLayer />
       <div className="toasts">{toasts.map((x) => <div key={x.id} className={'toast ' + x.kind}>{x.text}</div>)}</div>
     </div>
   )

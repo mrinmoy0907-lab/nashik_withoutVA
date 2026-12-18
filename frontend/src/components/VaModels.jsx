@@ -8,8 +8,8 @@ const NAMES = { weapon: 'Weapon', traffic_jam: 'Traffic jam', vehicle_count: 'Ve
   crowd: 'Crowd count', face: 'Face (not enrolled)' }
 
 // What the camera analytics are trained to detect, what came in from the feeds, vehicle counts on the road cameras.
-export default function VaModels({ note }) {
-  const d = useAsync(() => api.get('/api/va/analytics?minutes=60'), [], 5000)
+export default function VaModels({ note, minutes = 60 }) {
+  const d = useAsync(() => api.get(`/api/va/analytics?minutes=${minutes}`), [minutes], 5000)
   const [type, setType] = useState('')
   const x = d.data
   if (!x) return null

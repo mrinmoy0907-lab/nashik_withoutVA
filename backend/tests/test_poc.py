@@ -196,3 +196,19 @@ def test_stale_ghat_closure_is_cleared_and_held_flow_is_named(client, H, engine)
     assert a["q2"]["stopped"] == "releases paused" and leg["minutes"] is None
     assert a["q2"]["total_min"] < 600
     ch.controls["pause_holding"] = False
+
+
+def test_camera_alert_carries_its_live_feed(client, H, engine):
+    """Opening a camera alert gives the feed of that camera first, then nearby cameras."""
+    w = engine.world
+    cid = next(c for c, v in w.d["cameras"].items() if not v.get("planned") and c in w.cam_xy)
+    xy = w.cam_xy[cid]
+    a = {"camera_id": cid, "x": xy.x, "y": xy.y}
+    from app.api.operations import feed_cameras
+    rows = feed_cameras(w, a)
+    assert rows[0]["id"] == cid and rows[0]["own"] and rows[0]["frame"]
+    assert all(r["distance_m"] <= 200 for r in rows[1:])
+    al = next((x for x in client.get("/api/alerts", headers=H("operator")).json() if x.get("camera_id")), None)
+    if al:
+        d = client.get(f"/api/alerts/{al['id']}", headers=H("operator")).json()
+        assert d["feed_cameras"] and d["feed_cameras"][0]["id"] == al["camera_id"]

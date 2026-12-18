@@ -26,24 +26,12 @@ export const Kpi = ({ label, value, sub, color, x }) => (
 )
 
 // header: process / use-case code chip (from the description), title, a SIM tag where data is sample, one-line purpose
-export const PageHead = ({ title, desc, actions, tag }) => {
-  const m = typeof desc === 'string' && desc.match(/^((?:UC|P)-\d+(?:\s*\/\s*(?:UC|P)-\d+)*)\s*·\s*/)
-  const [more, setMore] = React.useState(false)
-  const text = m ? desc.slice(m[0].length) : desc
-  const ref = React.useRef(null)
-  const [long, setLong] = React.useState(false)
-  React.useLayoutEffect(() => { const el = ref.current; if (el && !more) setLong(el.scrollHeight > el.clientHeight + 2) }, [text, more])
-  return (
-    <div className="page-head">
-      <div>
-        <h1>{title}{tag && <span className="ph-tag">{tag}</span>}{m && <span className="ph-ref">Ref. {m[1]}</span>}</h1>
-        {text && <div ref={ref} className={'desc' + (!more ? ' clamp' : '')}>{text}</div>}
-        {(long || more) && <button className="linkbtn" onClick={() => setMore(!more)}>{more ? 'Show less' : 'Read more'}</button>}
-      </div>
-      {actions && <div className="actions">{actions}</div>}
-    </div>
-  )
-}
+export const PageHead = ({ title, actions, tag }) => (
+  <div className="page-head">
+    <h1>{title}{tag && <span className="ph-tag">{tag}</span>}</h1>
+    {actions && <div className="actions">{actions}</div>}
+  </div>
+)
 
 export function Tabs({ tabs, value, onChange }) {
   return (

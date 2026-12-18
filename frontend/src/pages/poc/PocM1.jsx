@@ -5,6 +5,7 @@ import TwinMap, { boundsOf } from '../../components/TwinMap'
 import { api, withToken } from '../../api'
 import { useAsync, useLive } from '../../store'
 import { Badge, Card, Field, Kpi, LineChart, Modal, PageHead, Table, useBusy } from '../../components/ui'
+import { FeedViewer } from '../../components/CameraFeed'
 import { chevrons, MapLegend, n0, n1, SimTag, tmin, tax, Tornado, useMapSize, Workflow } from './common'
 
 const SAD = { center: [73.8, 20.0032], zoom: 16.3 }
@@ -40,33 +41,6 @@ function Inputs({ inp, onApply, busy, label = 'Apply – re-forecast' }) {
 }
 
 /** Live camera feeds on the ghats, holding areas and the routes between – click a camera on the map or a chip. */
-// one camera feed, large, refreshed every 2 s – in a pop-up or in its own browser window
-function FeedViewer({ cam, onClose }) {
-  const [k, setK] = useState(0)
-  useEffect(() => { const h = setInterval(() => setK((x) => x + 1), 2000); return () => clearInterval(h) }, [])
-  const url = (t) => (cam.video ? withToken(`${cam.frame}?t=${t}`) : `${cam.frame}?t=${t}&hl=0`)
-  const popOut = () => {
-    const w = window.open('', `feed-${cam.id}`, 'width=980,height=640')
-    if (!w) return
-    const base = cam.video ? withToken(cam.frame) : `${location.origin}${cam.frame}?hl=0`
-    w.document.title = `${cam.id} – ${cam.zone || ''}`
-    w.document.body.style.cssText = 'margin:0;background:#000;display:flex;flex-direction:column;height:100vh;font:13px system-ui;color:#ddd'
-    w.document.body.innerHTML = `<div style="padding:6px 10px;background:#1b2533">${cam.id} · ${cam.zone || ''} · refreshed every 2 s</div><img id="f" style="flex:1;min-height:0;object-fit:contain;width:100%">`
-    const img = w.document.getElementById('f')
-    const sep = base.includes('?') ? '&' : '?'
-    const tick = () => { if (!w.closed) img.src = `${base.startsWith('http') ? '' : location.origin}${base}${sep}t=${Date.now()}` }
-    tick()
-    const h = setInterval(() => { if (w.closed) clearInterval(h); else tick() }, 2000)
-  }
-  return (
-    <Modal title={`${cam.id} · ${cam.zone || '—'}`} onClose={onClose}
-      actions={<><button onClick={popOut}><Icon name="ext" size={13} />Open in new window</button><button className="primary" onClick={onClose}>Close</button></>}>
-      <img className="feed-big" src={url(k)} alt={`Camera ${cam.id}`} />
-      <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>{n0(cam.count)} people in view · {cam.density} p/m² · {cam.video ? 'live video' : 'simulated view (SIM)'} · {cam.location?.map((v) => v.toFixed(5)).join(', ')}</div>
-    </Modal>
-  )
-}
-
 function CamFeeds({ cams, sel, setSel, tsec, evacuating }) {
   const [role, setRole] = useState('ghat')
   const [big, setBig] = useState(null)

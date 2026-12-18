@@ -909,3 +909,24 @@ table.suit-cls td, table.suit-cls th { padding: 3px 6px; }
 @media (max-width: 760px) { .suit-steps { grid-template-columns: 1fr; } }
 table.suit-cls input[type=range] { width: 110px; }
 table.suit-cls td > .row { flex-wrap: nowrap; }
+
+/* live camera feed in the alert panel */
+.live-feeds { display: grid; gap: 8px; padding: 8px; }
+.card:has(> .live-feeds), .card:has(.live-feeds) { flex-shrink: 0; }
+.live-feed { margin: 0; border: 1px solid var(--line); background: #000; }
+.live-feed img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; display: block; }
+.live-feed figcaption { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 5px 8px; font-size: 12px; background: var(--panel); }
+.live-feed .dot.live { width: 8px; height: 8px; border-radius: 50%; background: #e53935; display: inline-block; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+
+/* no explainer text in the portal: page descriptions, hint lines and guide pop-ups are not shown */
+.hint, .page-head .desc, .explain-card, .explain-pop { display: none !important; }
+.page-head { align-items: center; margin-bottom: 4px; }
+/* menu search */
+.nav-search { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 0 8px; height: 32px; border-radius: 3px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(140, 160, 190, .3); color: var(--nav-muted); }
+.nav-search input { flex: 1; min-width: 0; background: transparent; border: 0; box-shadow: none; color: var(--nav-strong); font: inherit; font-size: 12.5px; padding: 0; height: 100%; outline: 0; }
+.nav-search input::placeholder { color: var(--nav-muted); }
+.nav-search .iconbtn { width: 20px; height: 20px; background: transparent; box-shadow: none; border: 0; color: inherit; }
+.nav-hits .lbl { display: flex; flex-direction: column; line-height: 1.2; }
+.nav-hits .lbl small { font-size: 10.5px; color: var(--nav-muted); font-weight: 400; }
+:root[data-theme="light"] .nav-search { background: rgba(255,255,255,.08); }
